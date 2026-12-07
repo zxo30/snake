@@ -1,0 +1,252 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#f5f2e9" />
+  <title>Together. — A Photobooth for Two</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root{--paper:#f5f2e9;--cream:#eae6dc;--ink:#171717;--muted:#77736c;--accent:#a58b70;--line:#d9d4c9;--white:#fffdf7}
+    *{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;min-width:320px;background:var(--paper);color:var(--ink);font-family:"DM Sans",sans-serif}button,input{font:inherit}button,a{cursor:pointer}a{color:inherit}
+    .shell{width:min(1180px,calc(100% - 48px));margin-inline:auto}.nav{height:88px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--line)}.logo{font-size:14px;font-weight:700;letter-spacing:.18em;text-decoration:none}.nav-links{display:flex;align-items:center;gap:32px;font-size:12px}.nav-links a{text-decoration:none}.button,.nav-cta{border:1px solid var(--ink);background:var(--ink);color:var(--paper);min-height:46px;padding:13px 18px;font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;transition:.2s}.button:hover,.nav-cta:hover{background:var(--accent);border-color:var(--accent);transform:translateY(-1px)}.text-button{border:0;background:none;padding:12px 8px;font-size:11px;font-weight:700;letter-spacing:.1em;text-transform:uppercase}
+    .hero{min-height:650px;display:grid;grid-template-columns:1fr 1fr;align-items:center;gap:70px;padding:78px 0}.kicker{color:var(--accent);font-size:11px;font-weight:700;letter-spacing:.2em;text-transform:uppercase}.hero h1{font:600 clamp(58px,8vw,112px)/.78 "Cormorant Garamond",serif;letter-spacing:-.04em;margin:22px 0 30px}.hero h1 em{font-weight:500;color:var(--accent)}.hero-copy{max-width:440px;color:var(--muted);font-size:15px;line-height:1.7}.hero-actions{display:flex;gap:12px;align-items:center;margin-top:34px}
+    .photo-wall{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;width:min(470px,100%);margin:auto;transform:rotate(2deg);position:relative}.photo{aspect-ratio:1.1;overflow:hidden;position:relative;background:#3b3935}.photo:nth-child(2n){transform:translateY(12px)}.photo:before{content:"";position:absolute;inset:-12%;background:radial-gradient(circle at 35% 35%,#d7d1c4 0 8%,transparent 9%),radial-gradient(ellipse at 68% 67%,#aaa298 0 17%,transparent 18%),linear-gradient(145deg,#827e76,#292826 75%);filter:grayscale(1);opacity:.92}.photo:after{content:attr(data-num);position:absolute;right:8px;bottom:7px;color:#fff9;font-size:9px;letter-spacing:.1em}.star{position:absolute;right:-22px;top:-28px;color:var(--accent);font-size:26px}
+    .section{padding:95px 0;border-top:1px solid var(--line)}.section-head{display:flex;justify-content:space-between;align-items:end;margin-bottom:48px}.section h2{font:600 clamp(42px,6vw,76px)/.85 "Cormorant Garamond",serif;margin:0;letter-spacing:-.04em}.section-head p{max-width:270px;color:var(--muted);font-size:13px;line-height:1.6;margin:0}.steps{display:grid;grid-template-columns:repeat(3,1fr);gap:1px;background:var(--line)}.step{background:var(--paper);padding:30px 28px 36px;min-height:190px}.step-num{font-size:11px;color:var(--accent);letter-spacing:.15em}.step h3{font:600 30px "Cormorant Garamond",serif;margin:24px 0 8px}.step p{font-size:13px;line-height:1.6;color:var(--muted);max-width:260px}
+    .modal{position:fixed;inset:0;background:#171717aa;display:none;place-items:center;padding:20px;z-index:20}.modal.open{display:grid}.modal-card{background:var(--paper);width:min(520px,100%);padding:36px}.modal-card h2{font:600 50px "Cormorant Garamond",serif;margin:0 0 8px}.modal-card p{color:var(--muted);font-size:13px;line-height:1.5}.form{display:grid;gap:14px;margin-top:24px}.form label{font-size:11px;letter-spacing:.1em;text-transform:uppercase}.form input{width:100%;border:1px solid var(--line);background:var(--white);padding:14px;outline:none}.form input:focus{border-color:var(--accent)}.modal-actions{display:flex;justify-content:space-between;align-items:center;margin-top:24px}.close{border:0;background:none;color:var(--muted);font-size:12px}
+    .room{display:none;padding:38px 0 90px}.room.active{display:block}.room-top{display:flex;justify-content:space-between;align-items:start;border-bottom:1px solid var(--line);padding-bottom:24px}.room-title{font:600 58px/.9 "Cormorant Garamond",serif;margin:0}.room-meta{color:var(--muted);font-size:12px}.room-layout{display:grid;grid-template-columns:minmax(0,1fr) 310px;gap:42px;margin-top:38px}.camera-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}.camera-box{background:#242321;aspect-ratio:4/3;position:relative;overflow:hidden}.camera-box video{width:100%;height:100%;object-fit:cover;filter:grayscale(1)}.camera-box.empty:after{content:"Waiting for your person";position:absolute;inset:0;display:grid;place-items:center;color:#d8d0c5;font:500 17px "Cormorant Garamond",serif}.camera-label{position:absolute;z-index:2;left:10px;bottom:9px;color:#fff;font-size:10px;letter-spacing:.08em;text-transform:uppercase}.pose-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:6px;margin-top:12px}.pose-cell{aspect-ratio:1.25;background:#292825;position:relative;overflow:hidden}.pose-cell.captured img{width:100%;height:100%;object-fit:cover;filter:grayscale(1)}.pose-cell:not(.captured):after{content:attr(data-num);position:absolute;right:7px;bottom:6px;color:#ffffff55;font-size:9px}.flash{animation:flash .45s ease}@keyframes flash{50%{box-shadow:inset 0 0 0 100px #fff}}.pose-panel{border-left:1px solid var(--line);padding-left:26px}.pose-label{font-size:11px;letter-spacing:.16em;color:var(--accent);font-weight:700}.pose-panel h3{font:600 43px/.9 "Cormorant Garamond",serif;margin:18px 0}.pose-panel p{font-size:14px;color:var(--muted);line-height:1.5}.countdown{font:600 80px "Cormorant Garamond",serif;margin:20px 0}.progress{display:grid;grid-template-columns:repeat(8,1fr);gap:5px;margin:20px 0}.progress span{height:5px;background:var(--line)}.progress span.done{background:var(--accent)}.room-controls{display:flex;gap:8px}.music{border-top:1px solid var(--line);margin-top:32px;padding-top:24px;display:flex;justify-content:space-between;align-items:center;gap:20px}.music-info small{color:var(--muted);font-size:11px}.music-info strong{display:block;font:600 24px "Cormorant Garamond",serif}.music-actions{display:flex;align-items:center;gap:8px}.music-actions input[type="file"]{max-width:170px;font-size:11px}.music-actions input[type="range"]{accent-color:var(--ink)}
+    .result{display:none;padding:70px 0}.result.active{display:block}.result h2{font:600 76px/.8 "Cormorant Garamond",serif;margin:0 0 12px}.result p{color:var(--muted)}.strip-wrap{margin:42px auto;width:min(480px,100%);background:var(--white);padding:18px;box-shadow:0 15px 40px #514b4018}.strip-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px}.strip-photo{aspect-ratio:1.25;background:#555;overflow:hidden}.strip-photo img{width:100%;height:100%;object-fit:cover;filter:grayscale(1)}.strip-footer{text-align:center;padding:20px 0 7px;font:600 22px "Cormorant Garamond",serif}.result-actions{display:flex;justify-content:center;gap:10px}.footer{border-top:1px solid var(--line);padding:30px 0;color:var(--muted);font-size:11px;display:flex;justify-content:space-between}
+    .invite{display:flex;align-items:center;gap:10px;margin:20px 0;padding:14px;border:1px solid var(--line);background:var(--white)}.invite input{min-width:0;flex:1;border:0;background:transparent;color:var(--muted);font-size:12px}.invite[hidden]{display:none}.wait-card{margin-top:18px;padding:14px;border-top:1px solid var(--line);font-size:12px;color:var(--muted)}.wait-card.ready{color:var(--ink)}.join-modal-card{width:min(460px,100%)}.join-row{display:flex;gap:8px}.join-row input{flex:1;text-transform:uppercase}.join-row .button{white-space:nowrap}.camera-error{position:absolute;z-index:3;inset:0;display:none;place-items:center;padding:20px;text-align:center;color:#fff;font-size:12px;background:#242321}.camera-box.error .camera-error{display:grid}
+    @media(max-width:800px){.shell{width:min(100% - 32px,600px)}.nav-links a{display:none}.hero{grid-template-columns:1fr;gap:38px;padding:58px 0}.hero h1{font-size:72px}.photo-wall{width:85%}.steps{grid-template-columns:1fr}.section-head{display:block}.section-head p{margin-top:20px}.room-layout{grid-template-columns:1fr}.pose-panel{border-left:0;border-top:1px solid var(--line);padding:28px 0 0}.room-title{font-size:48px}.camera-grid{grid-template-columns:1fr}.music{align-items:flex-start;flex-direction:column}.footer{display:block;line-height:2}.invite{align-items:stretch;flex-direction:column}}
+  </style>
+</head>
+<body>
+  <header class="nav shell">
+    <a class="logo" href="#top">TOGETHER.</a>
+    <nav class="nav-links"><a href="#how">How it works</a><a href="#story">Our story</a><button class="text-button" id="joinNav" type="button">Join with code</button><button class="nav-cta" data-open>Start photobooth</button></nav>
+  </header>
+  <main id="top">
+    <section class="hero shell">
+      <div><div class="kicker">A little photobooth for two</div><h1>8 poses.<br>1 song.<br><em>Together.</em></h1><p class="hero-copy">Distance means nothing when you can still make memories together. A private, playful photo session for two people, two places, and one shared moment.</p><div class="hero-actions"><button class="button" data-open>Start your photobooth</button><button class="text-button" id="joinHero" type="button">Join with code</button></div></div>
+      <div class="photo-wall" aria-label="Eight black and white sample photographs">
+        <div class="photo" data-num="01"></div><div class="photo" data-num="02"></div><div class="photo" data-num="03"></div><div class="photo" data-num="04"></div><div class="photo" data-num="05"></div><div class="photo" data-num="06"></div><div class="photo" data-num="07"></div><div class="photo" data-num="08"></div><span class="star">✦</span>
+      </div>
+    </section>
+    <section class="section shell" id="how"><div class="section-head"><h2>Make a memory,<br>not a meeting.</h2><p>Three small steps to turn a long-distance night into something you can keep.</p></div><div class="steps"><article class="step"><div class="step-num">STEP 01</div><h3>Invite your person</h3><p>Create a private room and send your special person an invitation link.</p></article><article class="step"><div class="step-num">STEP 02</div><h3>Get in frame</h3><p>Connect your cameras and get ready for eight synchronized poses.</p></article><article class="step"><div class="step-num">STEP 03</div><h3>Keep the memory</h3><p>Capture your moments, choose your song, and download your photo strip.</p></article></div></section>
+    <section class="section shell" id="story"><div class="section-head"><h2>For the nights<br>in between.</h2><p>Built for the little rituals that make distance feel smaller: a shared song, an awkward pose, an instant worth saving.</p></div></section>
+    <section class="room shell" id="room">
+      <div class="room-top"><div><div class="kicker">Private room · <span id="roomId">TOGETHER-••••</span></div><h2 class="room-title" id="roomHeading">Waiting for your person.</h2></div><div class="room-meta" id="participants">Waiting for your person…</div></div>
+      <div class="invite" id="invite" hidden><input id="inviteLink" readonly aria-label="Invitation link"><button class="text-button" id="copyInvite" type="button">Copy link</button></div>
+      <div class="wait-card" id="waitCard">Waiting for your person to join...</div>
+      <div class="room-layout"><div><div class="camera-grid"><div class="camera-box" id="ownBox"><video id="camera" autoplay muted playsinline></video><div class="camera-error" id="cameraError">Camera is off. Allow camera access in browser settings and reopen the room.</div><span class="camera-label" id="ownLabel">You</span></div><div class="camera-box empty" id="remoteBox"><video id="remoteCamera" autoplay playsinline></video><div class="camera-error">Waiting for your person's camera.</div><span class="camera-label" id="remoteLabel">Your person</span></div></div><div class="room-controls" style="margin-top:10px"><button class="text-button" id="enableCamera" type="button">Enable camera</button><button class="text-button" id="switchCamera" type="button">Switch camera</button></div><div class="pose-grid" id="poseGrid"></div></div>
+      <aside class="pose-panel"><div class="pose-label" id="poseLabel">POSE 01 / 08</div><h3 id="poseTitle">Look at each other.</h3><p id="poseDescription">Take a breath. Find them on the screen and hold the moment.</p><div class="countdown" id="countdown">Ready?</div><div class="progress" id="progress"></div><div class="room-controls"><button class="button" id="capture">Begin pose</button><button class="text-button" id="leave">Leave</button></div></aside></div>
+      <div class="music"><div class="music-info"><small>ONE SONG. ONE MEMORY.</small><strong id="songTitle">Choose your own song</strong><small id="songArtist">No copyrighted music included</small></div><div class="music-actions"><input type="file" id="songFile" accept="audio/*" aria-label="Choose a locally stored song"><button class="text-button" id="musicToggle" disabled>Play</button><input type="range" id="volume" min="0" max="1" step=".05" value=".7" aria-label="Music volume"></div></div>
+    </section>
+    <section class="result shell" id="result"><div class="kicker">Your little time capsule</div><h2>Look what<br>we made.</h2><p>Eight moments, saved for whenever you need them.</p><div class="strip-wrap"><div class="strip-grid" id="stripGrid"></div><div class="strip-footer" id="stripFooter">TOGETHER · 2026</div></div><div class="result-actions"><button class="button" id="download">Download PNG</button><button class="text-button" id="newSession">Start a new session</button></div></section>
+  </main>
+  <footer class="footer shell"><span>TOGETHER. © 2026</span><span>Made for two, wherever you are.</span></footer>
+  <div class="modal" id="modal"><div class="modal-card"><div class="kicker">Start something small</div><h2>Create your room.</h2><p>Create a private invitation for your person. Camera frames stay in this browser and are used only to build your photo strip.</p><form class="form" id="sessionForm"><label for="name">Your name</label><input id="name" required placeholder="e.g. Alex" autocomplete="name"><label for="partner">Their name <span style="color:var(--muted)">(optional)</span></label><input id="partner" placeholder="e.g. Sam"><label for="title">Session title <span style="color:var(--muted)">(optional)</span></label><input id="title" placeholder="Sunday, together"><div class="modal-actions"><button type="button" class="close" id="close">Not yet</button><button class="button" type="submit">Create private room →</button></div></form></div></div>
+  <div class="modal" id="joinModal"><div class="modal-card join-modal-card"><div class="kicker">Join someone small</div><h2>Enter their code.</h2><p>Paste an invitation link or enter the 8-character room code.</p><form class="form" id="joinForm"><label for="joinName">Your name</label><input id="joinName" required placeholder="e.g. Sam" autocomplete="name"><label for="joinCode">Invitation link or code</label><div class="join-row"><input id="joinCode" required placeholder="8-char room code"><button class="button" type="submit">Join room →</button></div></form></div></div>
+  <canvas id="captureCanvas" width="900" height="720" hidden></canvas>
+  <audio id="audio"></audio>
+  <script src="/socket.io/socket.io.js"></script>
+  <script>
+    const $=s=>document.querySelector(s), $$=s=>document.querySelectorAll(s);
+    const poses=['Look at each other.','Give your biggest smile.','Make a heart with your hands.','Show your funniest expression.','Blow a kiss.','Make a silly face.','Look into the camera.','One last smile, together.'];
+    let pose=0,stream=null,captures=[],counting=false,room=null,peer=null,peerStarted=false,cameraFacing='user';
+    const socket=io();
+
+    function openModal(){ $('#modal').classList.add('open'); $('#name').focus() }
+    function closeModal(){ $('#modal').classList.remove('open') }
+    $$('[data-open]').forEach(b=>b.addEventListener('click',openModal));
+    $('#close').onclick=closeModal;
+    $('#modal').onclick=e=>{if(e.target===e.currentTarget)closeModal()};
+    async function startCamera(){
+      $('#ownBox').classList.remove('error');
+      if(!navigator.mediaDevices?.getUserMedia){
+        $('#cameraError').textContent='This browser cannot access a camera. Open the secure HTTPS link on a phone or desktop.';
+        $('#ownBox').classList.add('error');return;
+      }
+      stream?.getTracks().forEach(track=>track.stop());
+      try{
+        stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:cameraFacing},width:{ideal:1280},height:{ideal:720}},audio:false});
+        const video=$('#camera');
+        video.srcObject=stream;
+        video.muted=true;
+        video.playsInline=true;
+        await video.play();
+        $('#ownBox').classList.remove('error');
+        $('#enableCamera').textContent='Camera is on';
+        $('#participants').textContent='Camera connected';
+        setupWebRTC();
+      }catch(err){
+        $('#cameraError').textContent=`Camera access failed: ${err.name === 'NotAllowedError' ? 'permission was denied' : err.name || 'device unavailable'}. Allow camera permission in the browser address bar, then press Enable camera.`;
+        $('#ownBox').classList.add('error');
+        $('#participants').textContent='Camera permission needed';
+        $('#enableCamera').textContent='Retry camera';
+      }
+    }
+    function renderGrid(){
+      $('#poseGrid').innerHTML=poses.map((_,i)=>`<div class="pose-cell ${captures[i]?'captured':''}" data-num="${String(i+1).padStart(2,'0')}">${captures[i]?`<img src="${captures[i]}" alt="Pose ${i+1}">`:''}</div>`).join('');
+      $('#progress').innerHTML=poses.map((_,i)=>`<span class="${i<pose?'done':''}"></span>`).join('');
+      $('#poseLabel').textContent=`POSE ${String(pose+1).padStart(2,'0')} / 08`;
+      $('#poseTitle').textContent=poses[pose]||poses[7];
+    }
+    function enterRoom(info,name){
+      room=info;pose=room.pose||0;captures=[];
+      $('#roomId').textContent=room.id;$('#ownLabel').textContent=name||'You';
+      $('#roomHeading').textContent=room.participants.length===2?'You’re both here.':'Waiting for your person.';
+      $('#room').classList.add('active');$('#room').scrollIntoView({behavior:'smooth'});
+      $('#invite').hidden=false;
+      $('#inviteLink').value=location.origin+'/?r='+room.id;
+      renderGrid();startCamera();
+    }
+    $('#sessionForm').onsubmit=e=>{
+      e.preventDefault();closeModal();
+      const name=$('#name').value.trim(),partnerName=$('#partner').value.trim(),title=$('#title').value.trim();
+      socket.emit('room:create',{name,partnerName,title},response=>{if(response?.ok)enterRoom(response.room,name)});
+    };
+    $('#enableCamera').onclick=startCamera;
+    $('#switchCamera').onclick=()=>{
+      cameraFacing=cameraFacing==='user'?'environment':'user';
+      startCamera();
+    };
+    $('#copyInvite').onclick=async()=>{
+      try{await navigator.clipboard.writeText($('#inviteLink').value);$('#copyInvite').textContent='Copied'}
+      catch(err){$('#inviteLink').select();document.execCommand('copy');$('#copyInvite').textContent='Copied'}
+    };
+
+    function setupWebRTC(){
+      if(!room||room.participants.length<2||peerStarted)return;
+      peerStarted=true;
+      peer=new RTCPeerConnection({iceServers:[{urls:'stun:stun.l.google.com:19302'}]});
+      stream?.getTracks().forEach(track=>peer.addTrack(track,stream));
+      peer.ontrack=e=>{$('#remoteCamera').srcObject=e.streams[0];$('#remoteBox').classList.remove('empty')};
+      peer.onicecandidate=e=>{if(e.candidate)socket.emit('webrtc:signal',{roomId:room.id,signal:{candidate:e.candidate}})};
+      if(socket.id===room.participants[0].id){
+        peer.createOffer().then(offer=>peer.setLocalDescription(offer)).then(()=>socket.emit('webrtc:signal',{roomId:room.id,signal:{description:peer.localDescription}}));
+      }
+    }
+    socket.on('room:update',info=>{
+      room=info;
+      if(room.participants.length===2){
+        $('#roomHeading').textContent='You’re both here. Let’s make memories.';
+        $('#waitCard').textContent="You're both here. Ready to make memories.";
+        $('#waitCard').classList.add('ready');
+        const person=room.participants.find(p=>p.id!==socket.id);
+        if(person){$('#remoteLabel').textContent=person.name;$('#participants').textContent=person.name+' · connected'}
+        setupWebRTC();
+      }else{$('#roomHeading').textContent='Waiting for your person.';$('#waitCard').textContent='Waiting for your person to join...'}
+      pose=room.pose||0;renderGrid();
+    });
+    socket.on('room:countdown',event=>{
+      if(event.pose!==pose)return;
+      $('#countdown').textContent=event.value;$('#capture').disabled=true;
+      if(event.value==='CLICK!'){
+        setTimeout(()=>{captureFrame();socket.emit('room:capture',{roomId:room.id,pose,image:captures[pose]});setTimeout(()=>socket.emit('room:advance',{roomId:room.id}),700)},100);
+      }
+    });
+    socket.on('webrtc:signal',async({from,signal})=>{
+      if(!peerStarted)return;
+      if(signal.description){
+        await peer.setRemoteDescription(new RTCSessionDescription(signal.description));
+        if(signal.description.type==='offer'){
+          const answer=await peer.createAnswer();await peer.setLocalDescription(answer);
+          socket.emit('webrtc:signal',{roomId:room.id,signal:{description:peer.localDescription}});
+        }
+      }
+      if(signal.candidate)await peer.addIceCandidate(new RTCIceCandidate(signal.candidate));
+    });
+    function captureFrame(){
+      const canvas=$('#captureCanvas'),ctx=canvas.getContext('2d');
+      ctx.fillStyle='#33312e';ctx.fillRect(0,0,900,720);
+      const own=$('#camera'),remote=$('#remoteCamera');
+      if(own.videoWidth){ctx.save();ctx.scale(-1,1);ctx.drawImage(own,-450,0,450,660);ctx.restore()}
+      if(remote.videoWidth)ctx.drawImage(remote,450,0,450,660);
+      ctx.fillStyle='#171717';ctx.fillRect(0,660,900,60);ctx.fillStyle='#fffdf7';ctx.font='24px DM Sans';
+      ctx.fillText(`TOGETHER · POSE ${String(pose+1).padStart(2,'0')}`,32,696);
+      captures[pose]=canvas.toDataURL('image/jpeg',.92);renderGrid();
+      const cell=$(`#poseGrid .pose-cell:nth-child(${pose+1})`);
+      if(cell){cell.classList.add('flash');setTimeout(()=>cell.classList.remove('flash'),500)}
+    }
+    $('#capture').onclick=()=>{
+      if(!room||counting||pose>=8)return;
+      counting=true;socket.emit('room:begin',{roomId:room.id});
+    };
+    socket.on('room:update',info=>{
+      counting=false;pose=info.pose||0;
+      $('#capture').disabled=false;
+      $('#countdown').textContent=pose>=8?'All done.':'Ready?';
+      if(pose>=8){$('#capture').textContent='View strip';$('#capture').onclick=showResult}
+      renderGrid();
+    });
+    function showResult(){
+      $('#result').classList.add('active');$('#result').scrollIntoView({behavior:'smooth'});
+      $('#stripGrid').innerHTML=poses.map((_,i)=>`<div class="strip-photo">${captures[i]?`<img src="${captures[i]}" alt="Pose ${i+1}">`:''}</div>`).join('');
+      $('#stripFooter').textContent=($('#title').value||[$('#name').value,$('#partner').value].filter(Boolean).join(' + ')||'TOGETHER')+' · '+new Date().getFullYear();
+      if(stream)stream.getTracks().forEach(t=>t.stop());
+    }
+    $('#leave').onclick=()=>{if(stream)stream.getTracks().forEach(t=>t.stop());socket.disconnect();$('#room').classList.remove('active');window.scrollTo({top:0,behavior:'smooth'})};
+    $('#songFile').onchange=e=>{
+      const file=e.target.files[0];if(!file)return;
+      $('#audio').src=URL.createObjectURL(file);$('#audio').volume=$('#volume').value;
+      $('#songTitle').textContent=file.name.replace(/\.[^.]+$/,'');$('#songArtist').textContent='Your locally selected track';$('#musicToggle').disabled=false;
+    };
+    $('#musicToggle').onclick=async()=>{
+      const audio=$('#audio');
+      if(audio.paused){await audio.play();$('#musicToggle').textContent='Pause';socket.emit('room:music',{roomId:room?.id,event:{type:'play'}})}
+      else{audio.pause();$('#musicToggle').textContent='Play';socket.emit('room:music',{roomId:room?.id,event:{type:'pause'}})}
+    };
+    $('#volume').oninput=e=>{$('#audio').volume=e.target.value};
+    $('#download').onclick=()=>{
+      const c=document.createElement('canvas');c.width=900;c.height=1450;const x=c.getContext('2d');x.fillStyle='#fffdf7';x.fillRect(0,0,c.width,c.height);
+      let loaded=0;
+      const finish=()=>{x.fillStyle='#171717';x.font='600 34px serif';x.textAlign='center';x.fillText($('#stripFooter').textContent,450,1410);const a=document.createElement('a');a.download='together-photo-strip.png';a.href=c.toDataURL('image/png');a.click()};
+      poses.forEach((_,i)=>{const col=i%2,row=Math.floor(i/2),px=40+col*420,py=40+row*270;if(!captures[i]){loaded++;if(loaded===8)finish();return}const img=new Image();img.onload=()=>{x.drawImage(img,px,py,380,250);loaded++;if(loaded===8)finish()};img.src=captures[i]});
+    };
+    $('#newSession').onclick=openModal;
+
+    function openJoinModal(){
+      $('#joinModal').classList.add('open');
+      const params=new URLSearchParams(location.search);
+      const code=params.get('r')||params.get('room');
+      if(code)$('#joinCode').value=code;
+      $('#joinName').focus();
+    }
+    $('#joinNav').onclick=openJoinModal;
+    $('#joinHero').onclick=openJoinModal;
+    $('#joinModal').onclick=e=>{if(e.target===e.currentTarget)$('#joinModal').classList.remove('open')};
+    $('#joinForm').onsubmit=e=>{
+      e.preventDefault();
+      const raw=$('#joinCode').value.trim();
+      let code=raw;
+      try{
+        if(raw.includes('://')){
+          const url=new URL(raw);
+          code=url.searchParams.get('r')||url.searchParams.get('room')||url.pathname.split('/').pop();
+        }
+      }catch(err){}
+      code=code.trim().replace(/^TOGETHER[- ]?/i,'').toUpperCase();
+      $('#joinModal').classList.remove('open');
+      socket.emit('room:join',{roomId:code,name:$('#joinName').value.trim()},response=>{
+        if(!response.ok){alert(response.error);openJoinModal();return}
+        enterRoom(response.room,$('#joinName').value.trim());
+      });
+    };
+
+    const invitedRoom=new URLSearchParams(location.search).get('r')||new URLSearchParams(location.search).get('room');
+    if(invitedRoom){
+      openModal();
+      $('#sessionForm').onsubmit=e=>{
+        e.preventDefault();closeModal();
+        socket.emit('room:join',{roomId:invitedRoom,name:$('#name').value.trim()},response=>{
+          if(!response.ok){alert(response.error);openModal();return}
+          enterRoom(response.room,$('#name').value.trim());
+        });
+      };
+    }
+  </script>
+</body>
+</html>
