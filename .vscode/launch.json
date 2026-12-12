@@ -5,10 +5,20 @@
     "version": "0.2.0",
     "configurations": [
         {
+            "name": "Run Rocket Simulator",
+            "type": "debugpy",
+            "request": "launch",
+            "program": "${workspaceFolder}/rocket/rocket_simulator.py",
+            "console": "integratedTerminal",
+            "python": "${workspaceFolder}/.venv/bin/python",
+            "justMyCode": true
+        },
+
+        {
             "type": "editor-browser",
             "request": "launch",
             "name": "Open index.html",
-            "url": "file:///home/valenora/claude%20omni/index.html"
+            "url": "${workspaceFolder}/web/index.html"
         }
     ]
 }

@@ -10,7 +10,7 @@ const io = new Server(httpServer, {
   maxHttpBufferSize: 12 * 1024 * 1024
 });
 
-app.use(express.static(process.cwd()));
+app.use(express.static(new URL("./web", import.meta.url).pathname));
 
 const rooms = new Map();
 const timers = new Map();
