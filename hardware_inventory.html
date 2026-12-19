@@ -560,6 +560,11 @@
         .reduce((stock, movement) => stock + (movement.movement_direction === 'in' ? 1 : -1) * numberOrZero(movement.quantity_base), 0);
     }
 
+    function getProductStock(product) {
+      const hasLedgerMovements = logs.some(movement => String(movement.product_id) === String(product.id) && ['in', 'out'].includes(movement.movement_direction));
+      return hasLedgerMovements ? deriveStock(logs, product.id) : numberOrZero(product.stock);
+    }
+
     function summarizeMovements(movements) {
       return movements.reduce((summary, movement) => {
         const revenue = numberOrZero(movement.revenue ?? movement.total_amount);
@@ -670,7 +675,7 @@
     }
 
     function getLowStockProducts() {
-      return products.filter(p => Number(p.stock) <= Number(p.low_stock || p.lowStock || 5));
+      return products.filter(product => getProductStock(product) <= Number(product.low_stock || product.lowStock || 5));
     }
 
     // Modal Operations
@@ -699,7 +704,7 @@
             <div style="font-size: 0.8rem; font-weight: 700; color: #4b5563;">SELECTED ITEM:</div>
             <div style="font-family: var(--font-heading); font-size: 1.15rem; font-weight: 800; margin-top: 2px;">${p.name}</div>
             <div style="font-size: 0.85rem; font-weight: 700; margin-top: 4px;">
-              Current Stock: <strong>${p.stock} ${p.unit}</strong>
+              Current Stock: <strong>${getProductStock(p)} ${p.unit}</strong>
             </div>
           </div>
 
@@ -870,7 +875,6 @@
         localMovement.permanent_loss = reason !== 'Sold' && !vendorReplacement ? localMovement.fifo_cost : 0;
       }
       logs.unshift(localMovement);
-      p.stock = deriveStock(logs, p.id);
       saveLocal();
       closeModal();
       renderApp();
@@ -1082,7 +1086,8 @@
                     <td colspan="4" style="text-align: center; padding: 40px; font-weight: 700;">No products found matching your filter.</td>
                   </tr>
                 ` : filtered.map(p => {
-                  const isLow = Number(p.stock) <= Number(p.low_stock || p.lowStock || 5);
+                  const currentStock = getProductStock(p);
+                  const isLow = currentStock <= Number(p.low_stock || p.lowStock || 5);
                   return `
                     <tr>
                       <td>
@@ -1094,7 +1099,7 @@
                       </td>
                       <td style="text-align: center;">
                         <span class="neo-badge" style="background: ${isLow ? 'var(--yellow)' : 'var(--white)'}; font-size: 0.85rem; padding: 6px 12px;">
-                          ${p.stock} ${p.unit} ${isLow ? '⚠️ LOW' : ''}
+                          ${currentStock} ${p.unit} ${isLow ? '⚠️ LOW' : ''}
                         </span>
                       </td>
                       <td style="text-align: right;">
@@ -1139,7 +1144,7 @@
                       <span class="neo-badge" style="background: var(--sage); margin-top: 6px;">${p.category}</span>
                     </div>
                     <span class="neo-badge" style="background: var(--yellow); font-size: 0.85rem;">
-                      ${p.stock} ${p.unit} LEFT
+                      ${getProductStock(p)} ${p.unit} LEFT
                     </span>
                   </div>
                   <div style="margin-top: 14px; padding-top: 12px; border-top: 2px solid var(--black); display: flex; justify-content: space-between; align-items: center;">
