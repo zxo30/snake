@@ -1,0 +1,1400 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Hardware Shop Inventory</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;700;800;900&family=Space+Grotesk:wght@600;700;800&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.1/dist/umd/supabase.min.js"></script>
+
+  <style>
+    :root {
+      --yellow: #ffe17c;
+      --charcoal: #171e19;
+      --sage: #b7c6c2;
+      --white: #ffffff;
+      --black: #000000;
+      --red: #ff5f57;
+      --font-heading: 'Space Grotesk', system-ui, sans-serif;
+      --font-body: 'Plus Jakarta Sans', system-ui, sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      background-color: var(--charcoal);
+      color: var(--black);
+      font-family: var(--font-body);
+      min-height: 100vh;
+      padding-bottom: 60px;
+    }
+
+    /* Neo-Brutalist Dot Pattern */
+    .dot-pattern {
+      background-color: var(--yellow);
+      background-image: radial-gradient(rgba(0, 0, 0, 0.12) 1.5px, transparent 1.5px);
+      background-size: 24px 24px;
+    }
+
+    .neo-card {
+      background: var(--white);
+      border: 2px solid var(--black);
+      box-shadow: 4px 4px 0px var(--black);
+      transition: all 0.15s ease;
+    }
+
+    .neo-card-lg {
+      background: var(--yellow);
+      border: 2px solid var(--black);
+      box-shadow: 8px 8px 0px var(--black);
+    }
+
+    .neo-card-sage {
+      background: var(--sage);
+      border: 2px solid var(--black);
+      box-shadow: 4px 4px 0px var(--black);
+    }
+
+    /* Neo-Brutalist Push Button */
+    .neo-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      font-family: var(--font-heading);
+      font-weight: 700;
+      font-size: 0.95rem;
+      padding: 10px 18px;
+      border: 2px solid var(--black);
+      cursor: pointer;
+      text-decoration: none;
+      box-shadow: 4px 4px 0px var(--black);
+      transition: transform 0.1s ease, box-shadow 0.1s ease;
+      user-select: none;
+    }
+
+    .neo-btn:hover {
+      transform: translate(2px, 2px);
+      box-shadow: 2px 2px 0px var(--black);
+    }
+
+    .neo-btn:active {
+      transform: translate(4px, 4px);
+      box-shadow: 0px 0px 0px var(--black);
+    }
+
+    .btn-yellow { background: var(--yellow); color: var(--black); }
+    .btn-sage { background: var(--sage); color: var(--black); }
+    .btn-white { background: var(--white); color: var(--black); }
+    .btn-black { background: var(--black); color: var(--white); }
+    .btn-red { background: var(--red); color: var(--white); }
+
+    .neo-badge {
+      display: inline-block;
+      padding: 4px 10px;
+      font-size: 0.75rem;
+      font-weight: 800;
+      font-family: var(--font-heading);
+      border: 2px solid var(--black);
+      box-shadow: 2px 2px 0px var(--black);
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    .neo-input, .neo-select {
+      width: 100%;
+      padding: 12px 14px;
+      font-family: var(--font-body);
+      font-weight: 600;
+      font-size: 1rem;
+      border: 2px solid var(--black);
+      box-shadow: 3px 3px 0px var(--black);
+      outline: none;
+      background: var(--white);
+      color: var(--black);
+    }
+
+    .neo-input:focus, .neo-select:focus {
+      background: #fffdf0;
+      box-shadow: 5px 5px 0px var(--black);
+    }
+
+    /* Header */
+    header {
+      background: var(--yellow);
+      border-bottom: 3px solid var(--black);
+      box-shadow: 0 4px 0px var(--black);
+      position: sticky;
+      top: 0;
+      z-index: 40;
+    }
+
+    .header-inner {
+      max-width: 1000px;
+      margin: 0 auto;
+      padding: 14px 16px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .logo-box {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .logo-icon {
+      width: 44px;
+      height: 44px;
+      background: var(--black);
+      color: var(--yellow);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 24px;
+      border: 2px solid var(--black);
+      box-shadow: 3px 3px 0px var(--black);
+    }
+
+    .logo-text h1 {
+      font-family: var(--font-heading);
+      font-size: 1.25rem;
+      font-weight: 800;
+      color: var(--black);
+      line-height: 1.1;
+      letter-spacing: -0.5px;
+    }
+
+    .logo-text p {
+      font-size: 0.75rem;
+      font-weight: 700;
+      color: #4b5563;
+      margin-top: 2px;
+    }
+
+    /* User Switcher */
+    .user-switcher {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--white);
+      padding: 4px;
+      border: 2px solid var(--black);
+      box-shadow: 3px 3px 0px var(--black);
+    }
+
+    .user-btn {
+      border: 2px solid transparent;
+      padding: 6px 12px;
+      font-family: var(--font-heading);
+      font-weight: 700;
+      font-size: 0.85rem;
+      background: transparent;
+      cursor: pointer;
+      transition: all 0.1s ease;
+    }
+
+    .user-btn.active {
+      background: var(--yellow);
+      border: 2px solid var(--black);
+      box-shadow: 2px 2px 0px var(--black);
+    }
+
+    /* Navigation Bar */
+    nav {
+      background: var(--sage);
+      border-bottom: 3px solid var(--black);
+      overflow-x: auto;
+    }
+
+    .nav-inner {
+      max-width: 1000px;
+      margin: 0 auto;
+      padding: 8px 16px;
+      display: flex;
+      gap: 8px;
+    }
+
+    .nav-item {
+      padding: 8px 16px;
+      font-family: var(--font-heading);
+      font-weight: 800;
+      font-size: 0.9rem;
+      background: var(--white);
+      color: var(--black);
+      border: 2px solid var(--black);
+      box-shadow: 3px 3px 0px var(--black);
+      cursor: pointer;
+      white-space: nowrap;
+      transition: all 0.1s ease;
+    }
+
+    .nav-item.active {
+      background: var(--yellow);
+      transform: translate(2px, 2px);
+      box-shadow: 1px 1px 0px var(--black);
+    }
+
+    /* Container */
+    .container {
+      max-width: 1000px;
+      margin: 24px auto;
+      padding: 0 16px;
+    }
+
+    /* Stat Tiles Grid */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 16px;
+      margin-bottom: 24px;
+    }
+
+    .stat-tile {
+      padding: 16px;
+      background: var(--white);
+      border: 2px solid var(--black);
+      box-shadow: 4px 4px 0px var(--black);
+    }
+
+    .stat-title {
+      font-size: 0.8rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      color: #374151;
+    }
+
+    .stat-value {
+      font-family: var(--font-heading);
+      font-size: 2.2rem;
+      font-weight: 800;
+      margin-top: 4px;
+      color: var(--black);
+    }
+
+    /* Table Styles */
+    .table-container {
+      background: var(--white);
+      border: 3px solid var(--black);
+      box-shadow: 6px 6px 0px var(--black);
+      overflow-x: auto;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      text-align: left;
+    }
+
+    thead {
+      background: var(--yellow);
+      border-bottom: 2px solid var(--black);
+    }
+
+    th {
+      padding: 14px 16px;
+      font-family: var(--font-heading);
+      font-size: 0.9rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      border-right: 2px solid var(--black);
+    }
+
+    th:last-child {
+      border-right: none;
+    }
+
+    tbody tr {
+      border-bottom: 2px solid var(--black);
+      transition: background 0.15s ease;
+    }
+
+    tbody tr:hover {
+      background-color: #fff9db !important;
+    }
+
+    td {
+      padding: 14px 16px;
+      font-size: 0.95rem;
+      border-right: 2px solid var(--black);
+    }
+
+    td:last-child {
+      border-right: none;
+    }
+
+    /* Modal */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(23, 30, 25, 0.85);
+      backdrop-filter: blur(2px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 100;
+    }
+
+    .modal-box {
+      width: 100%;
+      max-width: 440px;
+      background: var(--white);
+      border: 3px solid var(--black);
+      box-shadow: 8px 8px 0px var(--black);
+      padding: 24px;
+    }
+
+    /* Sync status banner */
+    .sync-banner {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.75rem;
+      font-weight: 800;
+      padding: 4px 10px;
+      border: 2px solid var(--black);
+      box-shadow: 2px 2px 0px var(--black);
+      background: var(--white);
+    }
+
+    .sync-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      border: 1px solid var(--black);
+    }
+
+    .sync-online { background: #22c55e; }
+    .sync-offline { background: #f59e0b; }
+
+  /* Modal Styles */
+  .modal-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(23, 30, 25, 0.85);
+    backdrop-filter: blur(2px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+    z-index: 100;
+  }
+
+  .modal-box {
+    width: 100%;
+    max-width: 440px;
+    background: var(--white);
+    border: 3px solid var(--black);
+    box-shadow: 8px 8px 0px var(--black);
+    padding: 24px;
+  }
+  </style>
+</head>
+<body>
+
+  <!-- Top Header -->
+  <header>
+    <div class="header-inner">
+      <div class="logo-box">
+        <div class="logo-icon">🔧</div>
+        <div class="logo-text">
+          <h1>Hardware Shop Inventory</h1>
+          <p>Shop Inventory Management</p>
+        </div>
+      </div>
+
+      <div style="display: flex; align-items: center; gap: 12px; flex-wrap: wrap;">
+        <div id="sync-status" class="sync-banner">
+          <span class="sync-dot sync-offline"></span>
+          <span id="sync-text">Connecting...</span>
+        </div>
+
+        <div class="user-switcher">
+          <span style="font-size: 0.75rem; font-weight: 800; padding: 0 4px;">USER:</span>
+          <button class="user-btn active" onclick="switchUser('You')">👨‍💻 You</button>
+          <button class="user-btn" onclick="switchUser('Mom')">👩 Mom</button>
+          <button class="user-btn" onclick="switchUser('Dad')">👨 Dad</button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Navigation -->
+  <nav>
+    <div class="nav-inner">
+      <button class="nav-item active" onclick="switchTab('dashboard')">🏠 Dashboard</button>
+      <button class="nav-item" onclick="switchTab('inventory')">📦 All Stock</button>
+      <button class="nav-item" id="nav-low-stock" onclick="switchTab('lowStock')">⚠️ Low Stock</button>
+      <button class="nav-item" onclick="switchTab('addProduct')">➕ Add Product</button>
+      <button class="nav-item" onclick="switchTab('analysis')">📊 Profit Analysis</button>
+      <button class="nav-item" onclick="switchTab('logs')">📋 History</button>
+    </div>
+  </nav>
+
+  <!-- Main Content Area -->
+  <div class="container">
+    <div id="tab-content"></div>
+  </div>
+
+  <!-- Modal Container -->
+  <div id="modal-container" style="display: none;"></div>
+
+  <script>
+    // --- SUPABASE CONFIGURATION ---
+    const SUPABASE_URL = "https://murhkwnbxehvznvjjnpx.supabase.co";
+    const SUPABASE_ANON_KEY = "sb_publishable_TZacUFgIiLxkR3et5BB-VQ_Uu2hO351";
+    let supabaseClient = null;
+
+    if (window.supabase) {
+      try {
+        supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+      } catch (e) {
+        console.error("Supabase init error:", e);
+      }
+    }
+
+    // Default sample hardware products
+    const DEFAULT_PRODUCTS = [
+      { id: 1, name: "Wall Switch (Anchor)", category: "Electrical", unit: "piece", stock: 45, low_stock: 10, box_size: 10, purchase_unit: "box", buying_rate: 400, selling_rate: 60 },
+      { id: 2, name: "LED Bulb 9W", category: "Electrical", unit: "piece", stock: 30, low_stock: 5, box_size: 1, buying_rate: 80, selling_rate: 120 },
+      { id: 3, name: "PVC Pipe 1 inch", category: "Plumbing", unit: "meter", stock: 100, low_stock: 20, box_size: 1, buying_rate: 150, selling_rate: 220 },
+      { id: 4, name: "CPVC Elbow 1/2 inch", category: "Plumbing", unit: "piece", stock: 150, low_stock: 25, box_size: 1, buying_rate: 25, selling_rate: 45 },
+      { id: 5, name: "Common Nails (Iron)", category: "Hardware", unit: "kg", stock: 38.5, low_stock: 10, box_size: 50, buying_rate: 110, selling_rate: 150 },
+      { id: 6, name: "Wood Screws 1.5 inch", category: "Hardware", unit: "box", stock: 5, low_stock: 1, box_size: 100, buying_rate: 180, selling_rate: 280 },
+      { id: 7, name: "Hinges (Door/Window)", category: "Hardware", unit: "piece", stock: 60, low_stock: 10, box_size: 1, buying_rate: 30, selling_rate: 55 },
+      { id: 8, name: "Hammer (Claw)", category: "Tools", unit: "piece", stock: 8, low_stock: 2, box_size: 1, buying_rate: 350, selling_rate: 500 },
+      { id: 9, name: "Measuring Tape 5m", category: "Tools", unit: "piece", stock: 12, low_stock: 3, box_size: 1, buying_rate: 200, selling_rate: 320 },
+      { id: 10, name: "Teflon Tape", category: "Plumbing", unit: "piece", stock: 40, low_stock: 10, box_size: 1, buying_rate: 35, selling_rate: 60 },
+      { id: 11, name: "Cement (Bag)", category: "Building", unit: "bag", stock: 25, low_stock: 5, box_size: 1, buying_rate: 550, selling_rate: 680 },
+      { id: 12, name: "G.I. Wire", category: "Hardware", unit: "kg", stock: 20, low_stock: 5, box_size: 25, buying_rate: 95, selling_rate: 140 },
+      { id: 13, name: "Electrical Tape", category: "Electrical", unit: "piece", stock: 25, low_stock: 5, box_size: 1, buying_rate: 18, selling_rate: 35 },
+      { id: 14, name: "Drill Bit 6mm", category: "Tools", unit: "piece", stock: 15, low_stock: 4, box_size: 1, buying_rate: 120, selling_rate: 190 },
+      { id: 15, name: "Padlock (Medium)", category: "Hardware", unit: "piece", stock: 10, low_stock: 2, box_size: 1, buying_rate: 85, selling_rate: 130 }
+    ];
+
+    // App State
+    let products = [];
+    let logs = [];
+    let currentUser = "You";
+    let currentTab = "dashboard";
+    let selectedCategory = "All";
+    let searchQuery = "";
+
+    // Load initial data
+    try {
+      const savedProducts = localStorage.getItem("hw_products_data");
+      products = savedProducts ? JSON.parse(savedProducts) : DEFAULT_PRODUCTS;
+      const savedLogs = localStorage.getItem("hw_logs_data");
+      logs = savedLogs ? JSON.parse(savedLogs) : [
+        { id: 1, time: "Today, 10:30 AM", user: "You", type: "Stock In", desc: "Added 10 boxes of Wood Screws", product: "Wood Screws 1.5 inch" },
+        { id: 2, time: "Yesterday, 3:15 PM", user: "Dad", type: "Stock Out", desc: "Sold 5 pcs of Wall Switch", product: "Wall Switch (Anchor)" }
+      ];
+    } catch (e) {
+      products = DEFAULT_PRODUCTS;
+      logs = [];
+    }
+
+    // Preserve initial browser inventory as zero-cost opening ledger movements.
+    products.forEach(product => {
+      const hasLedgerMovement = logs.some(log => String(log.product_id) === String(product.id) && ['in', 'out'].includes(log.movement_direction));
+      if (!hasLedgerMovement && numberOrZero(product.stock) > 0) {
+        logs.push({
+          id: `opening-${product.id}`,
+          product_id: product.id,
+          time: 'Opening balance',
+          user: 'System',
+          type: 'Opening Balance',
+          desc: `Opening balance ${product.stock} ${product.unit} at zero cost`,
+          product: product.name,
+          movement_direction: 'in',
+          quantity: numberOrZero(product.stock),
+          quantity_base: numberOrZero(product.stock),
+          entry_unit: product.unit,
+          unit_cost: 0,
+          unit_price: 0,
+          total_amount: 0,
+          fifo_cost: 0,
+          profit: 0,
+          reason: 'Opening Balance',
+          vendor_replacement: false,
+          permanent_loss: 0
+        });
+      }
+    });
+
+    function saveLocal() {
+      try {
+        localStorage.setItem("hw_products_data", JSON.stringify(products));
+        localStorage.setItem("hw_logs_data", JSON.stringify(logs));
+      } catch (e) {}
+    }
+
+    // Movement helpers. Supabase is authoritative when connected.
+    function numberOrZero(value) {
+      const number = Number(value);
+      return Number.isFinite(number) ? number : 0;
+    }
+
+    function toBaseQuantity(quantity, entryUnit, product) {
+      const amount = numberOrZero(quantity);
+      const multiplier = entryUnit === product.unit ? 1 : numberOrZero(product.box_size);
+      if (amount <= 0 || multiplier <= 0) throw new Error('Enter a valid quantity and conversion size.');
+      return amount * multiplier;
+    }
+
+    function deriveStock(movements, productId) {
+      return movements
+        .filter(movement => String(movement.product_id) === String(productId) && ['in', 'out'].includes(movement.movement_direction))
+        .reduce((stock, movement) => stock + (movement.movement_direction === 'in' ? 1 : -1) * numberOrZero(movement.quantity_base), 0);
+    }
+
+    function summarizeMovements(movements) {
+      return movements.reduce((summary, movement) => {
+        const revenue = numberOrZero(movement.revenue ?? movement.total_amount);
+        const fifoCost = numberOrZero(movement.fifo_cost);
+        const permanentLoss = numberOrZero(movement.permanent_loss);
+        if (movement.movement_direction === 'in') summary.spent += numberOrZero(movement.total_amount);
+        if (movement.movement_direction === 'out' && movement.reason === 'Sold') {
+          summary.revenue += revenue;
+          summary.profit += numberOrZero(movement.profit);
+        }
+        if (movement.vendor_replacement) summary.vendorClaims += fifoCost;
+        summary.permanentLoss += permanentLoss;
+        return summary;
+      }, { spent: 0, revenue: 0, profit: 0, permanentLoss: 0, vendorClaims: 0 });
+    }
+
+    // Connect to Supabase
+    async function initSupabase() {
+      const syncStatus = document.getElementById("sync-status");
+      const syncText = document.getElementById("sync-text");
+      const dot = syncStatus.querySelector(".sync-dot");
+
+      if (!supabaseClient) {
+        dot.className = "sync-dot sync-offline";
+        syncText.innerText = "Offline Mode (Local)";
+        return;
+      }
+
+      try {
+        const { data: cloudProducts, error: pErr } = await supabaseClient
+          .from("products")
+          .select("*")
+          .order("name");
+
+        const { data: cloudLogs, error: lErr } = await supabaseClient
+          .from("activity_logs")
+          .select("*")
+          .order("created_at", { ascending: false });
+
+        const { data: cloudStock, error: sErr } = await supabaseClient
+          .from("product_stock")
+          .select("*");
+
+        if (pErr || lErr || sErr) {
+          console.error("Supabase load error:", pErr);
+          dot.className = "sync-dot sync-offline";
+          syncText.innerText = "Local (Check Supabase)";
+        } else {
+          dot.className = "sync-dot sync-online";
+          syncText.innerText = "Shared Stock Live";
+          if (cloudProducts && cloudProducts.length > 0) {
+            products = cloudProducts;
+          }
+          if (cloudLogs) {
+            logs = cloudLogs.map(l => ({
+              id: l.id,
+              product_id: l.product_id,
+              time: new Date(l.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) + ", " + new Date(l.created_at).toLocaleDateString(),
+              user: l.user_name,
+              type: l.action_type,
+              desc: l.description,
+              product: l.product_name,
+              movement_direction: l.movement_direction,
+              quantity: numberOrZero(l.quantity),
+              quantity_base: numberOrZero(l.quantity_base),
+              entry_unit: l.entry_unit,
+              unit_cost: numberOrZero(l.unit_cost),
+              unit_price: numberOrZero(l.unit_price),
+              total_amount: numberOrZero(l.total_amount),
+              fifo_cost: numberOrZero(l.fifo_cost),
+              profit: numberOrZero(l.profit),
+              reason: l.reason,
+              vendor_replacement: Boolean(l.vendor_replacement),
+              permanent_loss: numberOrZero(l.permanent_loss)
+            }));
+          }
+          const stockByProduct = new Map((cloudStock || []).map(row => [String(row.product_id), numberOrZero(row.stock)]));
+          products = products.map(product => ({
+            ...product,
+            stock: stockByProduct.has(String(product.id)) ? stockByProduct.get(String(product.id)) : deriveStock(logs, product.id)
+          }));
+          saveLocal();
+          renderApp();
+        }
+      } catch (err) {
+        console.error("Supabase connection exception:", err);
+        dot.className = "sync-dot sync-offline";
+        syncText.innerText = "Local Storage Mode";
+      }
+    }
+
+    function switchUser(name) {
+      currentUser = name;
+      document.querySelectorAll(".user-btn").forEach(btn => {
+        btn.classList.toggle("active", btn.innerText.includes(name));
+      });
+      renderApp();
+    }
+
+    function switchTab(tabId) {
+      currentTab = tabId;
+      document.querySelectorAll(".nav-item").forEach(btn => {
+        btn.classList.remove("active");
+      });
+      const activeBtn = Array.from(document.querySelectorAll(".nav-item")).find(b => b.getAttribute("onclick")?.includes(tabId));
+      if (activeBtn) activeBtn.classList.add("active");
+      renderApp();
+    }
+
+    function getLowStockProducts() {
+      return products.filter(p => Number(p.stock) <= Number(p.low_stock || p.lowStock || 5));
+    }
+
+    // Modal Operations
+    function openStockModal(productId, actionType) {
+      const p = products.find(item => item.id == productId);
+      if (!p) return;
+
+      const modalContainer = document.getElementById("modal-container");
+      modalContainer.style.display = "flex";
+      modalContainer.className = "modal-overlay";
+
+      const isStockIn = actionType === 'in';
+      const purchaseUnit = p.purchase_unit || (p.unit === 'piece' && p.box_size > 1 ? 'box' : p.unit);
+      const selectableUnits = [...new Set([p.unit, purchaseUnit])];
+
+      modalContainer.innerHTML = `
+        <div class="modal-box">
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; border-bottom: 2px solid var(--black); padding-bottom: 8px;">
+            <h3 style="font-family: var(--font-heading); font-size: 1.25rem; font-weight: 800;">
+              ${isStockIn ? '📥 Stock In' : '📤 Stock Out'}
+            </h3>
+            <button onclick="closeModal()" class="neo-btn btn-white" style="padding: 4px 10px; font-size: 0.9rem;">✕</button>
+          </div>
+
+          <div style="background: var(--yellow); border: 2px solid var(--black); padding: 12px; margin-bottom: 16px; box-shadow: 3px 3px 0px var(--black);">
+            <div style="font-size: 0.8rem; font-weight: 700; color: #4b5563;">SELECTED ITEM:</div>
+            <div style="font-family: var(--font-heading); font-size: 1.15rem; font-weight: 800; margin-top: 2px;">${p.name}</div>
+            <div style="font-size: 0.85rem; font-weight: 700; margin-top: 4px;">
+              Current Stock: <strong>${p.stock} ${p.unit}</strong>
+            </div>
+          </div>
+
+          <form onsubmit="handleStockSubmit(event, ${p.id}, '${actionType}')">
+            <div style="margin-bottom: 14px;">
+              <label style="display: block; font-size: 0.85rem; font-weight: 800; font-family: var(--font-heading); margin-bottom: 6px;">
+                QUANTITY TO ${isStockIn ? 'ADD' : 'REMOVE'} *
+              </label>
+              <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
+                <input type="number" min="0.001" step="any" required autofocus id="modal-qty-input" class="neo-input" placeholder="e.g. 2" oninput="updateConversionPreview(${p.id})">
+                <select id="modal-entry-unit" class="neo-select" ${!isStockIn ? 'disabled' : ''} onchange="updateConversionPreview(${p.id})">
+                  ${selectableUnits.map(unit => `<option value="${unit}" ${unit === (isStockIn ? purchaseUnit : p.unit) ? 'selected' : ''}>${unit}</option>`).join('')}
+                </select>
+              </div>
+              <div id="conversion-preview" style="font-size: 0.8rem; font-weight: 700; margin-top: 8px;">Stock is tracked in ${p.unit}.</div>
+            </div>
+
+            <div style="margin-bottom: 14px;">
+              <label style="display: block; font-size: 0.85rem; font-weight: 800; font-family: var(--font-heading); margin-bottom: 6px;">
+                ${isStockIn ? `BUYING RATE (NPR / selected unit)` : `SELLING RATE (NPR / ${p.unit})`}
+              </label>
+              <input type="number" min="0" step="any" required id="modal-rate-input" class="neo-input" value="${isStockIn ? p.buying_rate || 0 : p.selling_rate || 0}">
+            </div>
+
+            ${!isStockIn ? `
+              <div style="margin-bottom: 16px;">
+                <label style="display: block; font-size: 0.85rem; font-weight: 800; font-family: var(--font-heading); margin-bottom: 6px;">
+                  REASON
+                </label>
+                <select id="modal-reason-select" class="neo-select">
+                  <option value="Sold">Sold</option>
+                  <option value="Damaged">Damaged / Broken</option>
+                  <option value="Used">Used in Shop</option>
+                  <option value="Other">Other</option>
+                </select>
+                <label id="vendor-replacement-wrap" style="display: none; align-items: center; gap: 8px; margin-top: 10px; font-weight: 700;">
+                  <input type="checkbox" id="vendor-replacement-toggle">
+                  Vendor will replace / credit this item
+                </label>
+              </div>
+            ` : ''}
+
+            <div style="display: flex; gap: 10px; margin-top: 20px;">
+              <button type="button" onclick="closeModal()" class="neo-btn btn-white" style="flex: 1;">Cancel</button>
+              <button type="submit" class="neo-btn ${isStockIn ? 'btn-yellow' : 'btn-sage'}" style="flex: 1;">Confirm</button>
+            </div>
+          </form>
+        </div>
+      `;
+      const reasonSelect = document.getElementById('modal-reason-select');
+      if (reasonSelect) reasonSelect.addEventListener('change', () => {
+        document.getElementById('vendor-replacement-wrap').style.display = ['Damaged', 'Used'].includes(reasonSelect.value) ? 'flex' : 'none';
+      });
+      updateConversionPreview(p.id);
+    }
+
+    function updateConversionPreview(productId) {
+      const product = products.find(item => String(item.id) === String(productId));
+      const input = document.getElementById('modal-qty-input');
+      const entryUnit = document.getElementById('modal-entry-unit');
+      const preview = document.getElementById('conversion-preview');
+      if (!product || !input || !entryUnit || !preview) return;
+      const amount = numberOrZero(input.value);
+      const baseQuantity = amount * (entryUnit.value === product.unit ? 1 : numberOrZero(product.box_size));
+      preview.textContent = amount > 0
+        ? `${amount} ${entryUnit.value} = ${baseQuantity} ${product.unit} tracked in stock.`
+        : `Stock is tracked in ${product.unit}.`;
+    }
+
+    function closeModal() {
+      const modalContainer = document.getElementById("modal-container");
+      modalContainer.style.display = "none";
+      modalContainer.innerHTML = "";
+    }
+
+    async function handleStockSubmit(e, productId, actionType) {
+      e.preventDefault();
+      const qtyInput = document.getElementById("modal-qty-input");
+      const qty = parseFloat(qtyInput.value);
+      if (isNaN(qty) || qty <= 0) return;
+
+      const reasonSelect = document.getElementById("modal-reason-select");
+      const reason = reasonSelect ? reasonSelect.value : "Received";
+      const p = products.find(item => String(item.id) === String(productId));
+      if (!p) return;
+
+      const isStockIn = actionType === 'in';
+      const entryUnit = isStockIn ? document.getElementById('modal-entry-unit').value : p.unit;
+      const vendorReplacement = Boolean(document.getElementById('vendor-replacement-toggle')?.checked);
+      const enteredRate = numberOrZero(document.getElementById('modal-rate-input').value);
+      const unitCost = isStockIn ? enteredRate : numberOrZero(p.buying_rate);
+      const unitPrice = isStockIn ? numberOrZero(p.selling_rate) : enteredRate;
+      const rpcParameters = {
+        p_product_id: p.id,
+        p_direction: isStockIn ? 'in' : 'out',
+        p_quantity: qty,
+        p_entry_unit: entryUnit,
+        p_unit_cost: unitCost,
+        p_unit_price: unitPrice,
+        p_user_name: currentUser,
+        p_reason: reason,
+        p_vendor_replacement: vendorReplacement
+      };
+
+      if (supabaseClient) {
+        const { error } = await supabaseClient.rpc('record_inventory_movement', rpcParameters);
+        if (error) {
+          console.error('Inventory movement failed:', error);
+          window.alert(`Could not save stock movement: ${error.message}`);
+          return;
+        }
+        closeModal();
+        await initSupabase();
+        return;
+      }
+
+      let quantityBase;
+      try {
+        quantityBase = toBaseQuantity(qty, entryUnit, p);
+      } catch (error) {
+        window.alert(error.message);
+        return;
+      }
+      const currentStock = deriveStock(logs, p.id);
+      if (!isStockIn && quantityBase > currentStock) {
+        window.alert(`Not enough stock. Available: ${currentStock} ${p.unit}.`);
+        return;
+      }
+      const localMovement = {
+        id: Date.now(),
+        product_id: p.id,
+        time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) + ", " + new Date().toLocaleDateString(),
+        user: currentUser,
+        type: isStockIn ? 'Stock In' : 'Stock Out',
+        desc: `${isStockIn ? 'Added' : 'Removed'} ${quantityBase} ${p.unit}(s) ${!isStockIn ? '(' + reason + ')' : ''}`,
+        product: p.name,
+        movement_direction: isStockIn ? 'in' : 'out',
+        quantity: qty,
+        quantity_base: quantityBase,
+        entry_unit: entryUnit,
+        unit_cost: isStockIn ? unitCost / (entryUnit === p.unit ? 1 : p.box_size) : 0,
+        unit_price: unitPrice,
+        total_amount: isStockIn ? quantityBase * unitCost / (entryUnit === p.unit ? 1 : p.box_size) : quantityBase * unitPrice,
+        fifo_cost: 0,
+        profit: 0,
+        reason,
+        vendor_replacement: vendorReplacement,
+        permanent_loss: 0
+      };
+      if (isStockIn) {
+        localMovement.fifo_cost = 0;
+      } else {
+        let remaining = quantityBase;
+        for (const incoming of [...logs].reverse().filter(item => item.product_id === p.id && item.movement_direction === 'in')) {
+          const outgoing = logs.filter(item => item.product_id === p.id && item.movement_direction === 'out')
+            .flatMap(item => item.allocations || [])
+            .filter(allocation => allocation.source_id === incoming.id)
+            .reduce((sum, allocation) => sum + allocation.quantity, 0);
+          const available = Math.max(0, incoming.quantity_base - outgoing);
+          const used = Math.min(remaining, available);
+          localMovement.fifo_cost += used * incoming.unit_cost;
+          localMovement.allocations ||= [];
+          if (used > 0) localMovement.allocations.push({ source_id: incoming.id, quantity: used });
+          remaining -= used;
+          if (remaining <= 0) break;
+        }
+        localMovement.profit = reason === 'Sold' ? localMovement.total_amount - localMovement.fifo_cost : vendorReplacement ? 0 : -localMovement.fifo_cost;
+        localMovement.permanent_loss = reason !== 'Sold' && !vendorReplacement ? localMovement.fifo_cost : 0;
+      }
+      logs.unshift(localMovement);
+      p.stock = deriveStock(logs, p.id);
+      saveLocal();
+      closeModal();
+      renderApp();
+    }
+
+    async function handleAddProduct(e) {
+      e.preventDefault();
+      const name = document.getElementById("new-prod-name").value.trim();
+      if (!name) return;
+
+      const category = document.getElementById("new-prod-category").value;
+      const unit = document.getElementById("new-prod-unit").value;
+      const stock = numberOrZero(document.getElementById("new-prod-stock").value);
+      const lowStock = numberOrZero(document.getElementById("new-prod-low").value);
+      const buyingRate = numberOrZero(document.getElementById("new-prod-buying-rate").value);
+      const sellingRate = numberOrZero(document.getElementById("new-prod-selling-rate").value);
+      const purchaseUnit = document.getElementById("new-prod-purchase-unit").value.trim() || unit;
+      const boxSize = numberOrZero(document.getElementById("new-prod-box-size").value);
+      if (boxSize <= 0 || buyingRate < 0 || sellingRate < 0 || stock < 0 || lowStock < 0) {
+        window.alert('Please enter valid non-negative rates, stock, and a conversion size greater than zero.');
+        return;
+      }
+
+      const newItem = { id: Date.now(), name, category, unit, stock: 0, low_stock: lowStock, box_size: boxSize, purchase_unit: purchaseUnit, buying_rate: buyingRate, selling_rate: sellingRate };
+
+      if (supabaseClient) {
+        const { data: insertedProduct, error: insertError } = await supabaseClient
+          .from('products')
+          .insert([{ name, category, unit, stock: 0, low_stock: lowStock, box_size: boxSize, purchase_unit: purchaseUnit, buying_rate: buyingRate, selling_rate: sellingRate }])
+          .select()
+          .single();
+        if (insertError) {
+          console.error('Supabase insert product error:', insertError);
+          window.alert(`Could not save product: ${insertError.message}`);
+          return;
+        }
+        if (stock > 0) {
+          const { error: movementError } = await supabaseClient.rpc('record_inventory_movement', {
+            p_product_id: insertedProduct.id, p_direction: 'in', p_quantity: stock, p_entry_unit: unit,
+            p_unit_cost: buyingRate, p_unit_price: 0, p_user_name: currentUser,
+            p_reason: 'Opening Balance', p_vendor_replacement: false
+          });
+          if (movementError) {
+            window.alert(`Product was added, but opening stock could not be recorded: ${movementError.message}`);
+          }
+        }
+        await initSupabase();
+      } else {
+        products.unshift(newItem);
+        if (stock > 0) {
+          logs.unshift({
+            id: Date.now(), product_id: newItem.id, time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) + ", " + new Date().toLocaleDateString(),
+            user: currentUser, type: 'Opening Balance', desc: `Opening balance ${stock} ${unit} at ${buyingRate} NPR per ${unit}`,
+            product: name, movement_direction: 'in', quantity: stock, quantity_base: stock, entry_unit: unit,
+            unit_cost: buyingRate, unit_price: 0, total_amount: stock * buyingRate, fifo_cost: 0, profit: 0,
+            reason: 'Opening Balance', vendor_replacement: false, permanent_loss: 0
+          });
+          newItem.stock = deriveStock(logs, newItem.id);
+        }
+        saveLocal();
+      }
+      switchTab("inventory");
+    }
+
+    // Main Renderer
+    function renderApp() {
+      const lowStock = getLowStockProducts();
+      document.getElementById("nav-low-stock").innerText = `⚠️ Low Stock (${lowStock.length})`;
+
+      const content = document.getElementById("tab-content");
+
+      if (currentTab === 'dashboard') {
+        content.innerHTML = `
+          <!-- Welcome Banner -->
+          <div class="neo-card-lg dot-pattern" style="padding: 24px; margin-bottom: 24px;">
+            <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 16px;">
+              <div>
+                <span class="neo-badge" style="background: var(--white); margin-bottom: 8px;">Active Session</span>
+                <h2 style="font-family: var(--font-heading); font-size: 2rem; font-weight: 800; letter-spacing: -0.5px;">
+                  Namaste, ${currentUser}! 🙏
+                </h2>
+                <p style="font-weight: 600; color: #374151; margin-top: 4px;">
+                  Hardware inventory ready for quick stock adjustments.
+                </p>
+              </div>
+
+              ${lowStock.length > 0 ? `
+                <button onclick="switchTab('lowStock')" class="neo-btn btn-white" style="border-width: 3px;">
+                  ⚠️ ${lowStock.length} ITEMS NEED REORDERING
+                </button>
+              ` : `
+                <span class="neo-badge" style="background: var(--sage); padding: 8px 14px; font-size: 0.85rem;">
+                  ✅ ALL STOCK HEALTHY
+                </span>
+              `}
+            </div>
+          </div>
+
+          <!-- Quick Stats Grid -->
+          <div class="stats-grid">
+            <div class="stat-tile">
+              <div class="stat-title">Total Products</div>
+              <div class="stat-value">${products.length}</div>
+            </div>
+            <div class="stat-tile" style="${lowStock.length > 0 ? 'background: #fff3c4;' : ''}">
+              <div class="stat-title">Low Stock Items</div>
+              <div class="stat-value" style="color: ${lowStock.length > 0 ? '#b45309' : 'var(--black)'};">
+                ${lowStock.length}
+              </div>
+            </div>
+            <div class="stat-tile">
+              <div class="stat-title">Categories</div>
+              <div class="stat-value">5</div>
+            </div>
+            <div class="stat-tile">
+              <div class="stat-title">Total Actions</div>
+              <div class="stat-value">${logs.length}</div>
+            </div>
+          </div>
+
+          <!-- Quick Action Buttons -->
+          <div class="neo-card" style="padding: 24px; margin-bottom: 24px;">
+            <h3 style="font-family: var(--font-heading); font-size: 1.15rem; font-weight: 800; margin-bottom: 14px;">
+              CORE FUNCTIONS
+            </h3>
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px;">
+              <button onclick="switchTab('inventory')" class="neo-btn btn-yellow" style="padding: 18px;">
+                📦 Stock In / Stock Out
+              </button>
+              <button onclick="switchTab('addProduct')" class="neo-btn btn-sage" style="padding: 18px;">
+                ➕ Add New Product
+              </button>
+              <button onclick="switchTab('lowStock')" class="neo-btn btn-white" style="padding: 18px;">
+                ⚠️ View Low Stock (${lowStock.length})
+              </button>
+            </div>
+          </div>
+
+          <!-- Recent Logs Preview -->
+          <div class="neo-card" style="padding: 24px;">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px;">
+              <h3 style="font-family: var(--font-heading); font-size: 1.15rem; font-weight: 800;">
+                RECENT ACTIVITY
+              </h3>
+              <button onclick="switchTab('logs')" class="neo-btn btn-white" style="padding: 4px 10px; font-size: 0.8rem;">View All →</button>
+            </div>
+
+            <div style="display: flex; flex-direction: column; gap: 8px;">
+              ${logs.slice(0, 4).map(l => `
+                <div style="display: flex; justify-content: space-between; align-items: center; padding: 10px 14px; border: 2px solid var(--black); background: #fdfdfd;">
+                  <div>
+                    <div style="font-weight: 800; font-family: var(--font-heading);">${l.product}</div>
+                    <div style="font-size: 0.8rem; font-weight: 600; color: #4b5563;">
+                      ${l.desc} • By <strong style="color: var(--black);">${l.user}</strong>
+                    </div>
+                  </div>
+                  <span class="neo-badge" style="background: var(--yellow);">${l.time}</span>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+        `;
+      } else if (currentTab === 'inventory') {
+        const categories = ["All", "Electrical", "Plumbing", "Hardware", "Tools", "Building"];
+
+        const filtered = products.filter(p => {
+          const matchCat = selectedCategory === "All" || p.category === selectedCategory;
+          const matchSearch = p.name.toLowerCase().includes(searchQuery.toLowerCase()) || p.category.toLowerCase().includes(searchQuery.toLowerCase());
+          return matchCat && matchSearch;
+        });
+
+        content.innerHTML = `
+          <div style="margin-bottom: 20px; display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between;">
+            <input
+              type="text"
+              class="neo-input"
+              style="max-width: 380px;"
+              placeholder="Search product name or category..."
+              value="${searchQuery}"
+              oninput="searchQuery = this.value; renderApp();"
+            >
+
+            <div style="display: flex; gap: 6px; flex-wrap: wrap;">
+              ${categories.map(cat => `
+                <button
+                  onclick="selectedCategory = '${cat}'; renderApp();"
+                  class="neo-btn ${selectedCategory === cat ? 'btn-yellow' : 'btn-white'}"
+                  style="padding: 8px 12px; font-size: 0.8rem;"
+                >
+                  ${cat}
+                </button>
+              `).join('')}
+            </div>
+          </div>
+
+          <div class="table-container">
+            <table>
+              <thead>
+                <tr>
+                  <th>Product Name</th>
+                  <th>Category</th>
+                  <th style="text-align: center;">Stock Level</th>
+                  <th style="text-align: right;">Quick Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${filtered.length === 0 ? `
+                  <tr>
+                    <td colspan="4" style="text-align: center; padding: 40px; font-weight: 700;">No products found matching your filter.</td>
+                  </tr>
+                ` : filtered.map(p => {
+                  const isLow = Number(p.stock) <= Number(p.low_stock || p.lowStock || 5);
+                  return `
+                    <tr>
+                      <td>
+                        <div style="font-weight: 800; font-family: var(--font-heading); font-size: 1rem;">${p.name}</div>
+                        <div style="font-size: 0.8rem; font-weight: 600; color: #4b5563;">Unit: ${p.unit}</div>
+                      </td>
+                      <td>
+                        <span class="neo-badge" style="background: var(--sage);">${p.category}</span>
+                      </td>
+                      <td style="text-align: center;">
+                        <span class="neo-badge" style="background: ${isLow ? 'var(--yellow)' : 'var(--white)'}; font-size: 0.85rem; padding: 6px 12px;">
+                          ${p.stock} ${p.unit} ${isLow ? '⚠️ LOW' : ''}
+                        </span>
+                      </td>
+                      <td style="text-align: right;">
+                        <div style="display: inline-flex; gap: 8px;">
+                          <button onclick="openStockModal(${p.id}, 'in')" class="neo-btn btn-yellow" style="padding: 6px 12px; font-size: 0.85rem;">
+                            📥 +In
+                          </button>
+                          <button onclick="openStockModal(${p.id}, 'out')" class="neo-btn btn-sage" style="padding: 6px 12px; font-size: 0.85rem;">
+                            📤 -Out
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  `;
+                }).join('')}
+              </tbody>
+            </table>
+          </div>
+        `;
+      } else if (currentTab === 'lowStock') {
+        content.innerHTML = `
+          <div class="neo-card-lg" style="padding: 24px; margin-bottom: 24px; background: #fff3c4;">
+            <h2 style="font-family: var(--font-heading); font-size: 1.8rem; font-weight: 800;">
+              ⚠️ LOW STOCK WARNINGS (${lowStock.length})
+            </h2>
+            <p style="font-weight: 600; margin-top: 4px;">Items that have reached or dropped below their minimum warning limit.</p>
+          </div>
+
+          ${lowStock.length === 0 ? `
+            <div class="neo-card" style="padding: 48px; text-align: center;">
+              <div style="font-size: 3rem; margin-bottom: 8px;">🎉</div>
+              <h3 style="font-family: var(--font-heading); font-size: 1.5rem; font-weight: 800;">All Stock Levels are Healthy!</h3>
+              <p style="color: #4b5563; font-weight: 600; margin-top: 4px;">No products are below their minimum threshold right now.</p>
+            </div>
+          ` : `
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px;">
+              ${lowStock.map(p => `
+                <div class="neo-card" style="padding: 20px; border-left: 8px solid var(--black);">
+                  <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 8px;">
+                    <div>
+                      <h4 style="font-family: var(--font-heading); font-size: 1.15rem; font-weight: 800;">${p.name}</h4>
+                      <span class="neo-badge" style="background: var(--sage); margin-top: 6px;">${p.category}</span>
+                    </div>
+                    <span class="neo-badge" style="background: var(--yellow); font-size: 0.85rem;">
+                      ${p.stock} ${p.unit} LEFT
+                    </span>
+                  </div>
+                  <div style="margin-top: 14px; padding-top: 12px; border-top: 2px solid var(--black); display: flex; justify-content: space-between; align-items: center;">
+                    <span style="font-size: 0.8rem; font-weight: 700;">Min limit: ${p.low_stock || p.lowStock || 5} ${p.unit}</span>
+                    <button onclick="openStockModal(${p.id}, 'in')" class="neo-btn btn-yellow" style="padding: 6px 12px; font-size: 0.85rem;">
+                      📥 Add Stock
+                    </button>
+                  </div>
+                </div>
+              `).join('')}
+            </div>
+          `}
+        `;
+      } else if (currentTab === 'addProduct') {
+        content.innerHTML = `
+          <div class="neo-card" style="max-width: 540px; margin: 0 auto; padding: 28px;">
+            <h2 style="font-family: var(--font-heading); font-size: 1.6rem; font-weight: 800; margin-bottom: 4px;">
+              ➕ ADD NEW PRODUCT
+            </h2>
+            <p style="font-size: 0.85rem; font-weight: 600; color: #4b5563; margin-bottom: 20px;">
+              Enter hardware product details to track it across all devices.
+            </p>
+
+            <form onsubmit="handleAddProduct(event)" style="display: flex; flex-direction: column; gap: 16px;">
+              <div>
+                <label style="display: block; font-family: var(--font-heading); font-size: 0.85rem; font-weight: 800; margin-bottom: 6px;">
+                  PRODUCT NAME *
+                </label>
+                <input type="text" id="new-prod-name" required class="neo-input" placeholder="e.g. CPVC Brass Elbow 1/2">
+              </div>
+
+              <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 14px;">
+                <div>
+                  <label style="display: block; font-family: var(--font-heading); font-size: 0.85rem; font-weight: 800; margin-bottom: 6px;">
+                    CATEGORY
+                  </label>
+                  <select id="new-prod-category" class="neo-select">
+                    <option value="Hardware">Hardware</option>
+                    <option value="Electrical">Electrical</option>
+                    <option value="Plumbing">Plumbing</option>
+                    <option value="Tools">Tools</option>
+                    <option value="Building">Building</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label style="display: block; font-family: var(--font-heading); font-size: 0.85rem; font-weight: 800; margin-bottom: 6px;">
+                    SELLING UNIT
+                  </label>
+                  <select id="new-prod-unit" class="neo-select">
+                    <option value="piece">Piece</option>
+                    <option value="box">Box</option>
+                    <option value="kg">Kilogram (kg)</option>
+                    <option value="meter">Meter</option>
+                    <option value="bag">Bag</option>
+                  </select>
+                </div>
+              </div>
+
+              <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 14px;">
+                <div>
+                  <label style="display: block; font-family: var(--font-heading); font-size: 0.85rem; font-weight: 800; margin-bottom: 6px;">BUYING RATE (NPR / ${document.getElementById('new-prod-unit')?.value || 'unit'})</label>
+                  <input type="number" min="0" step="any" id="new-prod-buying-rate" class="neo-input" placeholder="0">
+                </div>
+                <div>
+                  <label style="display: block; font-family: var(--font-heading); font-size: 0.85rem; font-weight: 800; margin-bottom: 6px;">SELLING RATE (NPR / ${document.getElementById('new-prod-unit')?.value || 'unit'})</label>
+                  <input type="number" min="0" step="any" id="new-prod-selling-rate" class="neo-input" placeholder="0">
+                </div>
+              </div>
+
+              <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 14px;">
+                <div>
+                  <label style="display: block; font-family: var(--font-heading); font-size: 0.85rem; font-weight: 800; margin-bottom: 6px;">PURCHASE UNIT</label>
+                  <input type="text" id="new-prod-purchase-unit" class="neo-input" value="box" placeholder="box, bag, roll">
+                </div>
+                <div>
+                  <label style="display: block; font-family: var(--font-heading); font-size: 0.85rem; font-weight: 800; margin-bottom: 6px;">BASE UNITS PER PURCHASE UNIT</label>
+                  <input type="number" min="0.001" step="any" id="new-prod-box-size" class="neo-input" value="1" required>
+                </div>
+              </div>
+
+              <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 14px;">
+                <div>
+                  <label style="display: block; font-family: var(--font-heading); font-size: 0.85rem; font-weight: 800; margin-bottom: 6px;">STARTING STOCK (${document.getElementById('new-prod-unit')?.value || 'base units'})</label>
+                  <input type="number" min="0" step="any" id="new-prod-stock" class="neo-input" placeholder="0">
+                </div>
+                <div>
+                  <label style="display: block; font-family: var(--font-heading); font-size: 0.85rem; font-weight: 800; margin-bottom: 6px;">LOW WARNING LIMIT (${document.getElementById('new-prod-unit')?.value || 'base units'})</label>
+                  <input type="number" min="0" step="any" id="new-prod-low" class="neo-input" placeholder="5" value="5">
+                </div>
+              </div>
+
+              <button type="submit" class="neo-btn btn-yellow" style="padding: 14px; margin-top: 10px; font-size: 1.05rem;">
+                ➕ SAVE PRODUCT TO INVENTORY
+              </button>
+            </form>
+          </div>
+        `;
+      } else if (currentTab === 'logs') {
+        content.innerHTML = `
+          <div class="neo-card" style="padding: 24px; margin-bottom: 24px;">
+            <h2 style="font-family: var(--font-heading); font-size: 1.6rem; font-weight: 800;">
+              📋 ACTIVITY LOG
+            </h2>
+            <p style="font-weight: 600; color: #4b5563; margin-top: 4px;">
+              Complete record of all inventory changes made by You, Mom, and Dad.
+            </p>
+          </div>
+
+          <div style="display: flex; flex-direction: column; gap: 10px;">
+            ${logs.length === 0 ? `
+              <div class="neo-card" style="padding: 30px; text-align: center; font-weight: 700;">No activity recorded yet.</div>
+            ` : logs.map(l => `
+              <div class="neo-card" style="padding: 16px; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px;">
+                <div style="display: flex; align-items: center; gap: 14px;">
+                  <div style="font-size: 1.8rem;">${l.type.includes('In') ? '📥' : l.type.includes('Out') ? '📤' : '➕'}</div>
+                  <div>
+                    <div style="font-family: var(--font-heading); font-size: 1.05rem; font-weight: 800;">${l.product}</div>
+                    <div style="font-size: 0.85rem; font-weight: 600; color: #374151;">
+                      ${l.desc} • By <span class="neo-badge" style="background: var(--yellow);">${l.user}</span>
+                    </div>
+                  </div>
+                </div>
+                <span class="neo-badge" style="background: var(--white);">${l.time}</span>
+              </div>
+            `).join('')}
+          </div>
+        `;
+      } else if (currentTab === 'analysis') {
+        // Calculate financial metrics
+        const financialSummary = summarizeMovements(logs);
+        const totalSpent = financialSummary.spent;
+        const totalRevenue = financialSummary.revenue;
+        const totalProfit = financialSummary.profit;
+        const damagedLoss = financialSummary.permanentLoss;
+        const vendorClaims = financialSummary.vendorClaims;
+
+        // Per-product breakdown
+        const productBreakdown = {};
+        logs.forEach(l => {
+          if (l.movement_direction === 'out') {
+            if (!productBreakdown[l.product]) {
+              productBreakdown[l.product] = { revenue: 0, cost: 0, profit: 0, qtySold: 0, qtyLost: 0 };
+            }
+            if (l.reason === 'Sold') {
+              productBreakdown[l.product].revenue += numberOrZero(l.total_amount);
+              productBreakdown[l.product].cost += numberOrZero(l.fifo_cost);
+              productBreakdown[l.product].profit += numberOrZero(l.profit);
+              productBreakdown[l.product].qtySold += numberOrZero(l.quantity_base);
+            } else {
+              productBreakdown[l.product].qtyLost += numberOrZero(l.quantity_base);
+              productBreakdown[l.product].profit += numberOrZero(l.profit);
+            }
+          }
+        });
+
+        content.innerHTML = `
+          <div class="neo-card-lg dot-pattern" style="padding: 24px; margin-bottom: 24px;">
+            <h2 style="font-family: var(--font-heading); font-size: 1.8rem; font-weight: 800;">📊 PROFIT ANALYSIS</h2>
+            <p style="font-weight: 600; color: #4b5563; margin-top: 4px;">Financial overview from FIFO movements. Current stock is derived from the movement ledger.</p>
+          </div>
+
+          <div class="stats-grid" style="margin-bottom: 24px;">
+            <div class="stat-tile" style="background: var(--yellow);">
+              <div class="stat-title">Total Spent (Buying)</div>
+              <div class="stat-value" style="color: var(--black);">${totalSpent.toFixed(2)} NPR</div>
+            </div>
+            <div class="stat-tile" style="background: var(--sage);">
+              <div class="stat-title">Total Revenue (Sales)</div>
+              <div class="stat-value" style="color: var(--black);">${totalRevenue.toFixed(2)} NPR</div>
+            </div>
+            <div class="stat-tile" style="background: ${totalProfit >= 0 ? 'var(--sage)' : 'var(--red)'};">
+              <div class="stat-title">Gross Profit</div>
+              <div class="stat-value" style="color: var(--black);">${totalProfit.toFixed(2)} NPR</div>
+            </div>
+            <div class="stat-tile" style="background: var(--yellow);">
+              <div class="stat-title">Permanent Inventory Loss</div>
+              <div class="stat-value" style="color: var(--black);">${damagedLoss.toFixed(2)} NPR</div>
+            </div>
+            <div class="stat-tile" style="background: var(--white);">
+              <div class="stat-title">Vendor Replacement Claims</div>
+              <div class="stat-value" style="color: var(--black);">${vendorClaims.toFixed(2)} NPR</div>
+            </div>
+          </div>
+
+          <div class="neo-card" style="padding: 24px; margin-bottom: 24px;">
+            <h3 style="font-family: var(--font-heading); font-size: 1.25rem; font-weight: 800; margin-bottom: 16px;">📦 Per-Product Breakdown</h3>
+            ${Object.keys(productBreakdown).length === 0 ? `
+              <div style="text-align: center; padding: 40px; font-weight: 600; color: #4b5563;">
+                No sales recorded yet. Record some Stock Out (Sold) transactions to see analysis.
+              </div>
+            ` : `
+              <div class="table-container">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Product</th>
+                      <th style="text-align: right;">Qty Sold</th>
+                      <th style="text-align: right;">Revenue</th>
+                      <th style="text-align: right;">Cost</th>
+                      <th style="text-align: right;">Profit</th>
+                      <th style="text-align: right;">Qty Lost</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    ${Object.entries(productBreakdown).map(([name, data]) => `
+                      <tr>
+                        <td>
+                          <div style="font-weight: 800; font-family: var(--font-heading);">${name}</div>
+                        </td>
+                        <td style="text-align: right; font-weight: 700;">${data.qtySold}</td>
+                        <td style="text-align: right; font-weight: 700;">${data.revenue.toFixed(2)} NPR</td>
+                        <td style="text-align: right; font-weight: 700;">${(data.revenue - data.profit).toFixed(2)} NPR</td>
+                        <td style="text-align: right; font-weight: 700; color: ${data.profit >= 0 ? '#166534' : '#b45309'};">
+                          ${data.profit >= 0 ? '+' : ''}${data.profit.toFixed(2)} NPR
+                        </td>
+                        <td style="text-align: right; font-weight: 700; color: #b45309;">${data.qtyLost}</td>
+                      </tr>
+                    `).join('')}
+                  </tbody>
+                </table>
+              </div>
+            `}
+          </div>
+
+          <div class="neo-card" style="padding: 24px;">
+            <h3 style="font-family: var(--font-heading); font-size: 1.25rem; font-weight: 800; margin-bottom: 16px;">📈 Summary</h3>
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px;">
+              <div style="background: #f8f9fa; border: 2px solid var(--black); box-shadow: 3px 3px 0px var(--black); padding: 16px;">
+                <div style="font-size: 0.8rem; font-weight: 800; text-transform: uppercase; color: #4b5563;">Profit Margin</div>
+                <div style="font-family: var(--font-heading); font-size: 2rem; font-weight: 800; margin-top: 4px; color: ${totalRevenue > 0 ? (totalProfit / totalRevenue * 100 >= 0 ? '#166534' : '#b45309') : 'var(--black)'};">
+                  ${totalRevenue > 0 ? (totalProfit / totalRevenue * 100).toFixed(1) : 0}%
+                </div>
+              </div>
+              <div style="background: #f8f9fa; border: 2px solid var(--black); box-shadow: 3px 3px 0px var(--black); padding: 16px;">
+                <div style="font-size: 0.8rem; font-weight: 800; text-transform: uppercase; color: #4b5563;">ROI (Return on Investment)</div>
+                <div style="font-family: var(--font-heading); font-size: 2rem; font-weight: 800; margin-top: 4px; color: ${totalSpent > 0 ? (totalProfit / totalSpent * 100 >= 0 ? '#166534' : '#b45309') : 'var(--black)'};">
+                  ${totalSpent > 0 ? (totalProfit / totalSpent * 100).toFixed(1) : 0}%
+                </div>
+              </div>
+              <div style="background: #f8f9fa; border: 2px solid var(--black); box-shadow: 3px 3px 0px var(--black); padding: 16px;">
+                <div style="font-size: 0.8rem; font-weight: 800; text-transform: uppercase; color: #4b5563;">Net Position</div>
+                <div style="font-family: var(--font-heading); font-size: 2rem; font-weight: 800; margin-top: 4px; color: ${totalRevenue - totalSpent >= 0 ? '#166534' : '#b45309'};">
+                  ${(totalRevenue - totalSpent).toFixed(2)} NPR
+                </div>
+              </div>
+            </div>
+          </div>
+        `;
+      }
+    }
+
+    // Initialize application immediately
+    renderApp();
+    initSupabase();
+  </script>
+</body>
+</html>
