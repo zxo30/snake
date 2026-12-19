@@ -560,6 +560,40 @@
         .reduce((stock, movement) => stock + (movement.movement_direction === 'in' ? 1 : -1) * numberOrZero(movement.quantity_base), 0);
     }
 
+    function buildMovementPayload(product, movement) {
+      const isStockIn = movement.direction === 'in';
+      const rate = numberOrZero(isStockIn ? product.buying_rate : product.selling_rate);
+      const baseRate = isStockIn && movement.entryUnit !== product.unit
+        ? rate / numberOrZero(product.box_size)
+        : rate;
+      return {
+        p_product_id: product.id,
+        p_direction: movement.direction,
+        p_quantity: numberOrZero(movement.quantity),
+        p_entry_unit: movement.entryUnit || product.unit,
+        p_unit_cost: isStockIn ? baseRate : 0,
+        p_unit_price: isStockIn ? numberOrZero(product.selling_rate) : (movement.reason === 'Sold' ? rate : 0),
+        p_user_name: movement.user || 'Unknown',
+        p_reason: movement.reason || (isStockIn ? 'Received' : 'Sold'),
+        p_vendor_replacement: Boolean(movement.vendorReplacement)
+      };
+    }
+
+    function validateProductInput(input) {
+      const result = {
+        buyingRate: numberOrZero(input.buyingRate),
+        sellingRate: numberOrZero(input.sellingRate),
+        boxSize: numberOrZero(input.boxSize),
+        stock: numberOrZero(input.stock),
+        lowStock: numberOrZero(input.lowStock)
+      };
+      if (result.buyingRate < 0 || result.sellingRate < 0 || result.stock < 0 || result.lowStock < 0) {
+        throw new Error('Rates and stock cannot be negative.');
+      }
+      if (result.boxSize <= 0) throw new Error('Conversion size must be greater than zero.');
+      return result;
+    }
+
     function getProductStock(product) {
       const hasLedgerMovements = logs.some(movement => String(movement.product_id) === String(product.id) && ['in', 'out'].includes(movement.movement_direction));
       return hasLedgerMovements ? deriveStock(logs, product.id) : numberOrZero(product.stock);
@@ -795,19 +829,12 @@
       const entryUnit = isStockIn ? document.getElementById('modal-entry-unit').value : p.unit;
       const vendorReplacement = Boolean(document.getElementById('vendor-replacement-toggle')?.checked);
       const enteredRate = numberOrZero(document.getElementById('modal-rate-input').value);
-      const unitCost = isStockIn ? enteredRate : numberOrZero(p.buying_rate);
-      const unitPrice = isStockIn ? numberOrZero(p.selling_rate) : enteredRate;
-      const rpcParameters = {
-        p_product_id: p.id,
-        p_direction: isStockIn ? 'in' : 'out',
-        p_quantity: qty,
-        p_entry_unit: entryUnit,
-        p_unit_cost: unitCost,
-        p_unit_price: unitPrice,
-        p_user_name: currentUser,
-        p_reason: reason,
-        p_vendor_replacement: vendorReplacement
-      };
+      const rpcParameters = buildMovementPayload(p, {
+        direction: isStockIn ? 'in' : 'out', quantity: qty, entryUnit,
+        reason, vendorReplacement, user: currentUser
+      });
+      if (isStockIn) rpcParameters.p_unit_cost = enteredRate / (entryUnit === p.unit ? 1 : numberOrZero(p.box_size));
+      if (!isStockIn) rpcParameters.p_unit_price = reason === 'Sold' ? enteredRate : 0;
 
       if (supabaseClient) {
         const { error } = await supabaseClient.rpc('record_inventory_movement', rpcParameters);
@@ -887,16 +914,22 @@
 
       const category = document.getElementById("new-prod-category").value;
       const unit = document.getElementById("new-prod-unit").value;
-      const stock = numberOrZero(document.getElementById("new-prod-stock").value);
-      const lowStock = numberOrZero(document.getElementById("new-prod-low").value);
-      const buyingRate = numberOrZero(document.getElementById("new-prod-buying-rate").value);
-      const sellingRate = numberOrZero(document.getElementById("new-prod-selling-rate").value);
-      const purchaseUnit = document.getElementById("new-prod-purchase-unit").value.trim() || unit;
-      const boxSize = numberOrZero(document.getElementById("new-prod-box-size").value);
-      if (boxSize <= 0 || buyingRate < 0 || sellingRate < 0 || stock < 0 || lowStock < 0) {
-        window.alert('Please enter valid non-negative rates, stock, and a conversion size greater than zero.');
+      const rawProductInput = {
+        stock: document.getElementById("new-prod-stock").value,
+        lowStock: document.getElementById("new-prod-low").value,
+        buyingRate: document.getElementById("new-prod-buying-rate").value,
+        sellingRate: document.getElementById("new-prod-selling-rate").value,
+        boxSize: document.getElementById("new-prod-box-size").value
+      };
+      let productInput;
+      try {
+        productInput = validateProductInput(rawProductInput);
+      } catch (error) {
+        window.alert(error.message);
         return;
       }
+      const { stock, lowStock, buyingRate, sellingRate, boxSize } = productInput;
+      const purchaseUnit = document.getElementById("new-prod-purchase-unit").value.trim() || unit;
 
       const newItem = { id: Date.now(), name, category, unit, stock: 0, low_stock: lowStock, box_size: boxSize, purchase_unit: purchaseUnit, buying_rate: buyingRate, selling_rate: sellingRate };
 

@@ -1,8 +1,10 @@
-const test = require('node:test');
+import test from 'node:test';
 const assert = require('node:assert/strict');
-const fs = require('node:fs');
-const vm = require('node:vm');
-const path = require('node:path');
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const __dirname = path.dirname(path.resolve(fileURLToPath('.')));
 
 const html = fs.readFileSync(path.join(__dirname, '..', 'hardware_inventory.html'), 'utf8');
 const helperSource = html.slice(
@@ -10,8 +12,8 @@ const helperSource = html.slice(
   html.indexOf('    function getProductStock(product) {')
 );
 const context = {};
-vm.runInNewContext(`${helperSource}\nthis.helpers = { numberOrZero, toBaseQuantity, deriveStock, summarizeMovements };`, context);
-const { toBaseQuantity, deriveStock, summarizeMovements } = context.helpers;
+vm.runInNewContext(`${helperSource}\nthis.helpers = { numberOrZero, toBaseQuantity, deriveStock, summarizeMovements, buildMovementPayload, validateProductInput };`, context);
+const { toBaseQuantity, deriveStock, summarizeMovements, buildMovementPayload, validateProductInput } = context.helpers;
 
 test('converts purchase packages into base units', () => {
   assert.equal(toBaseQuantity(2, 'box', { unit: 'piece', box_size: 100, purchase_unit: 'box' }), 200);
@@ -48,4 +50,30 @@ test('legacy logs without finance values do not produce NaN', () => {
   assert.equal(summary.profit, 0);
   assert.equal(summary.revenue, 0);
   assert.ok(Object.values(summary).every(Number.isFinite));
+});
+
+test('builds a stock-in RPC payload with package quantity and base-unit cost', () => {
+  const payload = buildMovementPayload({ id: 9, unit: 'piece', box_size: 100, buying_rate: 1200, selling_rate: 18 }, {
+    direction: 'in', quantity: 2, entryUnit: 'box', reason: 'Received', vendorReplacement: false, user: 'Mom'
+  });
+  assert.deepEqual(payload, {
+    p_product_id: 9, p_direction: 'in', p_quantity: 2, p_entry_unit: 'box',
+    p_unit_cost: 12, p_unit_price: 18, p_user_name: 'Mom',
+    p_reason: 'Received', p_vendor_replacement: false
+  });
+});
+
+test('builds damaged stock-out payload with vendor replacement enabled', () => {
+  const payload = buildMovementPayload({ id: 9, unit: 'piece', box_size: 100, buying_rate: 12, selling_rate: 18 }, {
+    direction: 'out', quantity: 3, entryUnit: 'piece', reason: 'Damaged', vendorReplacement: true, user: 'Dad'
+  });
+  assert.equal(payload.p_vendor_replacement, true);
+  assert.equal(payload.p_unit_price, 0);
+});
+
+test('rejects an invalid product conversion multiplier and keeps both rates', () => {
+  assert.throws(() => validateProductInput({ buyingRate: 10, sellingRate: 15, boxSize: 0, stock: 0, lowStock: 5 }), /conversion size/);
+  assert.deepEqual(validateProductInput({ buyingRate: 10, sellingRate: 15, boxSize: 100, stock: 0, lowStock: 5 }), {
+    buyingRate: 10, sellingRate: 15, boxSize: 100, stock: 0, lowStock: 5
+  });
 });

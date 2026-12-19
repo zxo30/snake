@@ -270,9 +270,9 @@ begin
     v_quantity_base,
     coalesce(p_entry_unit, product_row.unit),
     p_direction,
-    case when p_direction = 'in' then coalesce(p_unit_cost, product_row.buying_rate, 0) / multiplier else 0 end,
+    case when p_direction = 'in' then coalesce(p_unit_cost, product_row.buying_rate, 0) else 0 end,
     case when p_direction = 'out' then coalesce(p_unit_price, product_row.selling_rate, 0) else 0 end,
-    case when p_direction = 'out' then v_revenue else v_quantity_base * (coalesce(p_unit_cost, product_row.buying_rate, 0) / multiplier) end,
+    case when p_direction = 'out' then v_revenue else v_quantity_base * coalesce(p_unit_cost, product_row.buying_rate, 0) end,
     v_fifo_cost,
     v_profit,
     coalesce(p_reason, case when p_direction = 'in' then 'Received' else 'Sold' end),
@@ -285,7 +285,7 @@ begin
       product_id, source_movement_id, quantity_received, quantity_remaining, unit_cost
     ) values (
       product_row.id, v_movement_id, v_quantity_base, v_quantity_base,
-      coalesce(p_unit_cost, product_row.buying_rate, 0) / multiplier
+      coalesce(p_unit_cost, product_row.buying_rate, 0)
     );
   else
     remaining := v_quantity_base;

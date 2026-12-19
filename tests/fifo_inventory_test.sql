@@ -24,6 +24,9 @@ begin
   perform public.record_inventory_movement(
     test_product_id, 'in', 5, 'piece', 12, 0, 'Test User', 'Received', false
   );
+  perform public.record_inventory_movement(
+    test_product_id, 'in', 2, 'box', 10, 0, 'Test User', 'Received', false
+  );
 
   select * into sale from public.record_inventory_movement(
     test_product_id, 'out', 12, 'piece', 0, 20, 'Test User', 'Sold', false
