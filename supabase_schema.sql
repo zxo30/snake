@@ -121,7 +121,7 @@ alter table public.activity_logs enable row level security;
 alter table public.inventory_batches enable row level security;
 alter table public.inventory_batch_allocations enable row level security;
 
--- Re-runnable permissive family policies. Authentication can be tightened later.
+-- Authenticated family access only. Create the three family users in Supabase Auth first.
 drop policy if exists "inventory can read products" on public.products;
 drop policy if exists "inventory can add products" on public.products;
 drop policy if exists "inventory can change products" on public.products;
@@ -130,21 +130,30 @@ drop policy if exists "inventory can add activity" on public.activity_logs;
 drop policy if exists "inventory can read batches" on public.inventory_batches;
 drop policy if exists "inventory can read allocations" on public.inventory_batch_allocations;
 
-create policy "inventory can read products" on public.products for select using (true);
-create policy "inventory can add products" on public.products for insert with check (true);
-create policy "inventory can change products" on public.products for update using (true) with check (stock >= 0 and low_stock >= 0 and box_size > 0);
-create policy "inventory can read activity" on public.activity_logs for select using (true);
-create policy "inventory can add activity" on public.activity_logs for insert with check (true);
-create policy "inventory can read batches" on public.inventory_batches for select using (true);
-create policy "inventory can read allocations" on public.inventory_batch_allocations for select using (true);
+create policy "inventory can read products" on public.products for select to authenticated using (auth.uid() is not null);
+create policy "inventory can add products" on public.products for insert to authenticated with check (auth.uid() is not null);
+create policy "inventory can change products" on public.products for update to authenticated using (auth.uid() is not null) with check (stock >= 0 and low_stock >= 0 and box_size > 0);
+create policy "inventory can read activity" on public.activity_logs for select to authenticated using (auth.uid() is not null);
+create policy "inventory can add activity" on public.activity_logs for insert to authenticated with check (auth.uid() is not null);
+create policy "inventory can read batches" on public.inventory_batches for select to authenticated using (auth.uid() is not null);
+create policy "inventory can read allocations" on public.inventory_batch_allocations for select to authenticated using (auth.uid() is not null);
 
 grant usage on schema public to anon, authenticated;
-grant select, insert, update on public.products to anon, authenticated;
-grant select, insert on public.activity_logs to anon, authenticated;
-grant select on public.inventory_batches, public.inventory_batch_allocations, public.product_stock to anon, authenticated;
-grant usage, select on all sequences in schema public to anon, authenticated;
+revoke all on public.products from anon;
+revoke all on public.activity_logs from anon;
+revoke all on public.inventory_batches from anon;
+revoke all on public.inventory_batch_allocations from anon;
+revoke all on public.product_stock from anon;
+grant select, insert, update on public.products to authenticated;
+grant select, insert on public.activity_logs to authenticated;
+grant select on public.inventory_batches, public.inventory_batch_allocations, public.product_stock to authenticated;
+grant usage, select on all sequences in schema public to authenticated;
 
--- Atomically writes one inventory movement and applies FIFO allocation for stock out.
+-- Add discount columns to activity_logs
+alter table public.activity_logs add column if not exists discount_percent numeric default 0 check (discount_percent >= 0 and discount_percent <= 100);
+alter table public.activity_logs add column if not exists discount_amount numeric default 0 check (discount_amount >= 0);
+
+-- Atomically writes one inventory movement and applies FIFO allocation for stock out with optional discount.
 create or replace function public.record_inventory_movement(
   p_product_id bigint,
   p_direction text,
@@ -154,7 +163,8 @@ create or replace function public.record_inventory_movement(
   p_unit_price numeric,
   p_user_name text,
   p_reason text default null,
-  p_vendor_replacement boolean default false
+  p_vendor_replacement boolean default false,
+  p_discount_percent numeric default null
 )
 returns table (
   product_id bigint,
@@ -184,7 +194,13 @@ declare
   remaining numeric;
   take_quantity numeric;
   direction_label text;
+  v_discount_percent numeric := coalesce(p_discount_percent, 0);
+  v_discount_amount numeric := 0;
+  v_effective_price numeric;
 begin
+  if auth.uid() is null then
+    raise exception 'Authentication required';
+  end if;
   if p_direction not in ('in', 'out') then
     raise exception 'Direction must be in or out';
   end if;
@@ -193,6 +209,9 @@ begin
   end if;
   if coalesce(p_unit_cost, 0) < 0 or coalesce(p_unit_price, 0) < 0 then
     raise exception 'Rates cannot be negative';
+  end if;
+  if v_discount_percent < 0 or v_discount_percent > 100 then
+    raise exception 'Discount percent must be between 0 and 100';
   end if;
 
   -- Row lock serializes stock-changing operations for this product.
@@ -213,11 +232,11 @@ begin
     raise exception 'Converted quantity must be greater than zero';
   end if;
 
-  select coalesce(sum(case when movement_direction = 'in' then quantity_base else -quantity_base end), 0)
+  select coalesce(sum(case when l.movement_direction = 'in' then l.quantity_base else -l.quantity_base end), 0)
     into v_stock
-    from public.activity_logs
-   where product_id = p_product_id
-     and movement_direction in ('in', 'out');
+    from public.activity_logs as l
+   where l.product_id = p_product_id
+     and l.movement_direction in ('in', 'out');
 
   if p_direction = 'out' and v_stock < v_quantity_base then
     raise exception 'Not enough stock';
@@ -229,9 +248,9 @@ begin
     remaining := v_quantity_base;
     for batch_row in
       select id, quantity_remaining, unit_cost
-      from public.inventory_batches
-      where product_id = p_product_id and quantity_remaining > 0
-      order by created_at, id
+      from public.inventory_batches as b
+      where b.product_id = p_product_id and b.quantity_remaining > 0
+      order by b.created_at, b.id
       for update
     loop
       exit when remaining = 0;
@@ -245,7 +264,9 @@ begin
     end if;
 
     if coalesce(p_reason, 'Sold') = 'Sold' then
-      v_revenue := v_quantity_base * coalesce(p_unit_price, product_row.selling_rate, 0);
+      v_effective_price := coalesce(p_unit_price, product_row.selling_rate, 0) * (1 - v_discount_percent / 100.0);
+      v_revenue := v_quantity_base * v_effective_price;
+      v_discount_amount := v_quantity_base * coalesce(p_unit_price, product_row.selling_rate, 0) * (v_discount_percent / 100.0);
       v_profit := v_revenue - v_fifo_cost;
     elsif not p_vendor_replacement then
       v_profit := -v_fifo_cost;
@@ -257,7 +278,7 @@ begin
     product_id, product_name, user_name, action_type, description,
     quantity, quantity_base, entry_unit, movement_direction,
     unit_cost, unit_price, total_amount, fifo_cost, profit,
-    reason, vendor_replacement, permanent_loss
+    reason, vendor_replacement, permanent_loss, discount_percent, discount_amount
   ) values (
     product_row.id,
     product_row.name,
@@ -265,7 +286,8 @@ begin
     direction_label,
     case when p_direction = 'in' then 'Added ' else 'Removed ' end
       || v_quantity_base::text || ' ' || product_row.unit || '(s)'
-      || case when p_direction = 'out' then ' (' || coalesce(p_reason, 'Other') || ')' else '' end,
+      || case when p_direction = 'out' then ' (' || coalesce(p_reason, 'Other') || ')' else '' end
+      || case when v_discount_percent > 0 then ' [' || v_discount_percent::text || '% disc]' else '' end,
     p_quantity,
     v_quantity_base,
     coalesce(p_entry_unit, product_row.unit),
@@ -277,7 +299,9 @@ begin
     v_profit,
     coalesce(p_reason, case when p_direction = 'in' then 'Received' else 'Sold' end),
     coalesce(p_vendor_replacement, false),
-    v_permanent_loss
+    v_permanent_loss,
+    v_discount_percent,
+    v_discount_amount
   ) returning id into v_movement_id;
 
   if p_direction = 'in' then
@@ -291,27 +315,27 @@ begin
     remaining := v_quantity_base;
     for batch_row in
       select id, quantity_remaining, unit_cost
-      from public.inventory_batches
-      where product_id = p_product_id and quantity_remaining > 0
-      order by created_at, id
+      from public.inventory_batches as b
+      where b.product_id = p_product_id and b.quantity_remaining > 0
+      order by b.created_at, b.id
       for update
     loop
       exit when remaining = 0;
       take_quantity := least(remaining, batch_row.quantity_remaining);
-      update public.inventory_batches
-         set quantity_remaining = quantity_remaining - take_quantity
-       where id = batch_row.id;
+      update public.inventory_batches as b
+         set quantity_remaining = b.quantity_remaining - take_quantity
+       where b.id = batch_row.id;
       insert into public.inventory_batch_allocations (movement_id, batch_id, quantity, unit_cost)
       values (v_movement_id, batch_row.id, take_quantity, batch_row.unit_cost);
       remaining := remaining - take_quantity;
     end loop;
   end if;
 
-  select coalesce(sum(case when movement_direction = 'in' then quantity_base else -quantity_base end), 0)
+  select coalesce(sum(case when l.movement_direction = 'in' then l.quantity_base else -l.quantity_base end), 0)
     into v_stock
-    from public.activity_logs
-   where product_id = p_product_id
-     and movement_direction in ('in', 'out');
+    from public.activity_logs as l
+   where l.product_id = p_product_id
+     and l.movement_direction in ('in', 'out');
 
   -- Compatibility cache only. The ledger/view is the source of truth.
   update public.products set stock = v_stock where id = product_row.id;
@@ -321,8 +345,23 @@ begin
 end;
 $$;
 
-grant execute on function public.record_inventory_movement(bigint, text, numeric, text, numeric, numeric, text, text, boolean) to anon, authenticated;
+revoke execute on function public.record_inventory_movement(bigint, text, numeric, text, numeric, numeric, text, text, boolean, numeric) from anon;
+grant execute on function public.record_inventory_movement(bigint, text, numeric, text, numeric, numeric, text, text, boolean, numeric) to authenticated;
 
--- Legacy name kept so older app versions fail safely rather than changing stock outside the ledger.
-drop function if exists public.change_stock(bigint, numeric, text, text, numeric);
-drop function if exists public.change_stock(bigint, numeric, text, text);
+-- Secure function execution: revoke from anon/public, grant only to authenticated.
+revoke execute on function public.record_inventory_movement(bigint, text, numeric, text, numeric, numeric, text, text, boolean, numeric) from anon, public;
+revoke execute on function public.record_inventory_movement(bigint, text, numeric, text, numeric, numeric, text, text, boolean) from anon, public;
+grant execute on function public.record_inventory_movement(bigint, text, numeric, text, numeric, numeric, text, text, boolean, numeric) to authenticated;
+grant execute on function public.record_inventory_movement(bigint, text, numeric, text, numeric, numeric, text, text, boolean) to authenticated;
+
+-- Ensure view respects security invoker.
+alter view public.product_stock set (security_invoker = true);
+
+-- Add performance indexes on foreign keys flagged by linter.
+create index if not exists idx_activity_logs_product_id on public.activity_logs(product_id);
+create index if not exists idx_inventory_batches_product_id on public.inventory_batches(product_id);
+create index if not exists idx_batch_allocations_movement on public.inventory_batch_allocations(movement_id);
+create index if not exists idx_batch_allocations_batch on public.inventory_batch_allocations(batch_id);
+
+-- Refresh PostgREST metadata.
+notify pgrst, 'reload schema';

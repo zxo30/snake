@@ -282,6 +282,29 @@
       color: var(--black);
     }
 
+    .category-chart-layout {
+      display: grid;
+      grid-template-columns: minmax(220px, 0.9fr) minmax(240px, 1.1fr);
+      gap: 24px;
+      align-items: center;
+    }
+
+    .category-chart {
+      max-width: 300px;
+      margin: 0 auto;
+      width: 100%;
+    }
+
+    @media (max-width: 680px) {
+      .category-chart-layout {
+        grid-template-columns: 1fr;
+      }
+
+      .category-chart {
+        max-width: 250px;
+      }
+    }
+
     /* Table Styles */
     .table-container {
       background: var(--white);
@@ -379,6 +402,26 @@
     .sync-online { background: #22c55e; }
     .sync-offline { background: #f59e0b; }
 
+    .auth-gate {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px 16px;
+      background: var(--charcoal);
+    }
+
+    .auth-card {
+      width: 100%;
+      max-width: 430px;
+      background: var(--white);
+      border: 3px solid var(--black);
+      box-shadow: 8px 8px 0 var(--black);
+      padding: 28px;
+    }
+
+    .app-shell.auth-hidden { display: none; }
+
   /* Modal Styles */
   .modal-overlay {
     position: fixed;
@@ -403,7 +446,26 @@
   </style>
 </head>
 <body>
+  <section id="auth-gate" class="auth-gate">
+    <div class="auth-card">
+      <div class="logo-icon" style="margin-bottom: 18px;">🔧</div>
+      <h1 style="font-family: var(--font-heading); font-size: 1.7rem; font-weight: 800;">Family sign in</h1>
+      <p style="font-weight: 600; color: #4b5563; margin: 8px 0 20px;">Sign in to access the shared hardware inventory.</p>
+      <form id="auth-form" style="display: flex; flex-direction: column; gap: 14px;">
+        <label style="font-family: var(--font-heading); font-weight: 800;">EMAIL
+          <input id="auth-email" type="email" required autocomplete="email" class="neo-input" placeholder="family email">
+        </label>
+        <label style="font-family: var(--font-heading); font-weight: 800;">PASSWORD
+          <input id="auth-password" type="password" required minlength="6" autocomplete="current-password" class="neo-input" placeholder="password">
+        </label>
+        <button type="submit" class="neo-btn btn-yellow">SIGN IN</button>
+        <div style="font-size: 0.8rem; font-weight: 600; color: #4b5563;">Accounts are created by the shop owner in Supabase Auth.</div>
+        <div id="auth-message" role="status" style="font-weight: 700; color: #b45309;"></div>
+      </form>
+    </div>
+  </section>
 
+  <div id="app-shell" class="app-shell auth-hidden">
   <!-- Top Header -->
   <header>
     <div class="header-inner">
@@ -422,10 +484,8 @@
         </div>
 
         <div class="user-switcher">
-          <span style="font-size: 0.75rem; font-weight: 800; padding: 0 4px;">USER:</span>
-          <button class="user-btn active" onclick="switchUser('You')">👨‍💻 You</button>
-          <button class="user-btn" onclick="switchUser('Mom')">👩 Mom</button>
-          <button class="user-btn" onclick="switchUser('Dad')">👨 Dad</button>
+          <span id="signed-in-user" style="font-size: 0.75rem; font-weight: 800; padding: 0 4px;">SIGNED IN</span>
+          <button class="user-btn" onclick="signOut()">SIGN OUT</button>
         </div>
       </div>
     </div>
@@ -451,6 +511,8 @@
   <!-- Modal Container -->
   <div id="modal-container" style="display: none;"></div>
 
+  </div>
+
   <script>
     // --- SUPABASE CONFIGURATION ---
     const SUPABASE_URL = "https://murhkwnbxehvznvjjnpx.supabase.co";
@@ -463,6 +525,26 @@
       } catch (e) {
         console.error("Supabase init error:", e);
       }
+    }
+
+    function isAuthenticated(user) {
+      return Boolean(user && user.id);
+    }
+
+    function userDisplayName(user) {
+      const email = String(user?.email || '').toLowerCase();
+      if (email.includes('mom')) return 'Mom';
+      if (email.includes('dad')) return 'Dad';
+      return 'You';
+    }
+
+    const authGate = document.getElementById('auth-gate');
+    const appShell = document.getElementById('app-shell');
+    const authForm = document.getElementById('auth-form');
+    const authMessage = document.getElementById('auth-message');
+
+    function showAuthMessage(message) {
+      authMessage.textContent = message;
     }
 
     // Default sample hardware products
@@ -491,6 +573,54 @@
     let currentTab = "dashboard";
     let selectedCategory = "All";
     let searchQuery = "";
+    let currentAuthUser = null;
+
+    authForm.addEventListener('submit', async event => {
+      event.preventDefault();
+      showAuthMessage('Signing in...');
+      const { data, error } = await supabaseClient.auth.signInWithPassword({
+        email: document.getElementById('auth-email').value.trim(),
+        password: document.getElementById('auth-password').value
+      });
+      if (error) {
+        showAuthMessage(error.message);
+        return;
+      }
+      await startAuthenticatedApp(data.user);
+    });
+
+
+    async function startAuthenticatedApp(user) {
+      if (!isAuthenticated(user)) return;
+      currentAuthUser = user;
+      currentUser = userDisplayName(user);
+      document.getElementById('signed-in-user').textContent = `SIGNED IN: ${currentUser}`;
+      authGate.style.display = 'none';
+      appShell.classList.remove('auth-hidden');
+      await initSupabase();
+    }
+
+    async function signOut() {
+      await supabaseClient?.auth.signOut();
+    }
+
+    async function initAuth() {
+      if (!supabaseClient) {
+        showAuthMessage('Secure sign-in is unavailable because Supabase did not load.');
+        return;
+      }
+      const { data: { session } } = await supabaseClient.auth.getSession();
+      if (session?.user) {
+        await startAuthenticatedApp(session.user);
+      }
+      supabaseClient.auth.onAuthStateChange((_event, sessionState) => {
+        if (!sessionState?.user) {
+          currentAuthUser = null;
+          appShell.classList.add('auth-hidden');
+          authGate.style.display = 'flex';
+        }
+      });
+    }
 
     // Load initial data
     try {
@@ -591,7 +721,26 @@
         throw new Error('Rates and stock cannot be negative.');
       }
       if (result.boxSize <= 0) throw new Error('Conversion size must be greater than zero.');
+  if (result.buyingRate < 0) throw new Error('Buying rate cannot be negative.');
+  if (result.sellingRate < 0) throw new Error('Selling rate cannot be negative.');
+  if (result.stock < 0) throw new Error('Stock cannot be negative.');
+  if (result.lowStock < 0) throw new Error('Low stock warning cannot be negative.');
+  return result;
       return result;
+    }
+
+    function categoryInventoryValues(productList, stockForProduct = product => numberOrZero(product.stock)) {
+      const grouped = new Map();
+      productList.forEach(product => {
+        const category = product.category || 'Other';
+        const units = numberOrZero(stockForProduct(product));
+        const value = units * numberOrZero(product.buying_rate);
+        const current = grouped.get(category) || { category, value: 0, units: 0 };
+        current.value += value;
+        current.units += units;
+        grouped.set(category, current);
+      });
+      return [...grouped.values()].sort((a, b) => b.value - a.value);
     }
 
     function getProductStock(product) {
@@ -690,14 +839,6 @@
       }
     }
 
-    function switchUser(name) {
-      currentUser = name;
-      document.querySelectorAll(".user-btn").forEach(btn => {
-        btn.classList.toggle("active", btn.innerText.includes(name));
-      });
-      renderApp();
-    }
-
     function switchTab(tabId) {
       currentTab = tabId;
       document.querySelectorAll(".nav-item").forEach(btn => {
@@ -778,6 +919,13 @@
                   <input type="checkbox" id="vendor-replacement-toggle">
                   Vendor will replace / credit this item
                 </label>
+              </div>
+
+              <div style="margin-bottom: 16px;">
+                <label style="display: block; font-size: 0.85rem; font-weight: 800; font-family: var(--font-heading); margin-bottom: 6px;">
+                  DISCOUNT % (optional)
+                </label>
+                <input type="number" min="0" max="100" step="0.5" id="modal-discount-input" class="neo-input" placeholder="e.g. 10">
               </div>
             ` : ''}
 
@@ -1314,6 +1462,21 @@
         const totalProfit = financialSummary.profit;
         const damagedLoss = financialSummary.permanentLoss;
         const vendorClaims = financialSummary.vendorClaims;
+        const categoryValues = categoryInventoryValues(products, getProductStock);
+        const categoryTotalValue = categoryValues.reduce((sum, item) => sum + item.value, 0);
+        const categoryColors = ['#257de0', '#f47230', '#00b894', '#f2a600', '#ee7fac', '#6a4ce2'];
+        const categorySlices = categoryValues.map((item, index) => {
+          const start = categoryValues.slice(0, index).reduce((sum, value) => sum + value.value, 0);
+          const startAngle = (start / Math.max(categoryTotalValue, 1)) * Math.PI * 2 - Math.PI / 2;
+          const endAngle = ((start + item.value) / Math.max(categoryTotalValue, 1)) * Math.PI * 2 - Math.PI / 2;
+          const largeArc = endAngle - startAngle > Math.PI ? 1 : 0;
+          const x1 = 120 + 92 * Math.cos(startAngle);
+          const y1 = 120 + 92 * Math.sin(startAngle);
+          const x2 = 120 + 92 * Math.cos(endAngle);
+          const y2 = 120 + 92 * Math.sin(endAngle);
+          const path = item.value >= categoryTotalValue ? 'M 120 28 A 92 92 0 1 1 119.99 28 Z' : `M 120 120 L ${x1.toFixed(2)} ${y1.toFixed(2)} A 92 92 0 ${largeArc} 1 ${x2.toFixed(2)} ${y2.toFixed(2)} Z`;
+          return { ...item, path, color: categoryColors[index % categoryColors.length] };
+        });
 
         // Per-product breakdown
         const productBreakdown = {};
@@ -1361,6 +1524,32 @@
               <div class="stat-title">Vendor Replacement Claims</div>
               <div class="stat-value" style="color: var(--black);">${vendorClaims.toFixed(2)} NPR</div>
             </div>
+          </div>
+
+          <div class="neo-card" style="padding: 24px; margin-bottom: 24px;">
+            <h3 style="font-family: var(--font-heading); font-size: 1.25rem; font-weight: 800; margin-bottom: 16px;">🥧 Inventory Value by Category</h3>
+            ${categoryValues.length === 0 ? `
+              <div style="text-align: center; padding: 32px; font-weight: 600; color: #4b5563;">No product categories to chart yet.</div>
+            ` : `
+              <div class="category-chart-layout">
+                <div class="category-chart">
+                  <svg viewBox="0 0 240 240" role="img" aria-label="Current inventory value by product category" style="display: block; width: 100%; height: auto;">
+                    ${categorySlices.map(slice => `<path d="${slice.path}" fill="${slice.color}" stroke="var(--black)" stroke-width="2" stroke-linejoin="round"><title>${slice.category}: ${slice.value.toFixed(2)} NPR</title></path>`).join('')}
+                    <circle cx="120" cy="120" r="48" fill="var(--white)" stroke="var(--black)" stroke-width="2"></circle>
+                    <text x="120" y="114" text-anchor="middle" font-family="var(--font-heading)" font-size="10" font-weight="800">TOTAL VALUE</text>
+                    <text x="120" y="132" text-anchor="middle" font-family="var(--font-heading)" font-size="13" font-weight="800">${categoryTotalValue.toFixed(0)} NPR</text>
+                  </svg>
+                </div>
+                <div style="display: flex; flex-direction: column; gap: 10px;" aria-label="Category chart legend">
+                  ${categorySlices.map(slice => `
+                    <div style="display: flex; justify-content: space-between; align-items: center; gap: 12px; border: 2px solid var(--black); padding: 10px; box-shadow: 3px 3px 0 var(--black);">
+                      <span style="display: flex; align-items: center; gap: 8px; font-weight: 800;"><span style="width: 16px; height: 16px; background: ${slice.color}; border: 2px solid var(--black); display: inline-block;"></span>${slice.category}</span>
+                      <span style="font-weight: 800; text-align: right;">${slice.value.toFixed(2)} NPR<br><small style="font-weight: 600;">${categoryTotalValue ? ((slice.value / categoryTotalValue) * 100).toFixed(1) : 0}% · ${slice.units} units</small></span>
+                    </div>
+                  `).join('')}
+                </div>
+              </div>
+            `}
           </div>
 
           <div class="neo-card" style="padding: 24px; margin-bottom: 24px;">
@@ -1430,9 +1619,8 @@
       }
     }
 
-    // Initialize application immediately
-    renderApp();
-    initSupabase();
+    // Wait for Supabase Auth before rendering or querying inventory.
+    initAuth();
   </script>
 </body>
 </html>

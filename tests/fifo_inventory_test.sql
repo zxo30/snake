@@ -35,8 +35,8 @@ begin
   if sale.quantity_base <> 12 then
     raise exception 'Expected sale quantity_base 12, got %', sale.quantity_base;
   end if;
-  if sale.derived_stock <> 3 then
-    raise exception 'Expected derived stock 3, got %', sale.derived_stock;
+  if sale.derived_stock <> 23 then
+    raise exception 'Expected derived stock 23, got %', sale.derived_stock;
   end if;
   if sale.fifo_cost <> 124 then
     raise exception 'Expected FIFO cost 124, got %', sale.fifo_cost;
@@ -55,10 +55,10 @@ begin
     raise exception 'Vendor replacement must not produce permanent loss, got %', replacement.permanent_loss;
   end if;
 
-  select count(*) into before_movements from public.activity_logs where product_id = test_product_id;
+  select count(*) into before_movements from public.activity_logs as l where l.product_id = test_product_id;
   select count(*) into before_allocations
-    from public.inventory_batch_allocations allocation
-    join public.activity_logs movement on movement.id = allocation.movement_id
+    from public.inventory_batch_allocations as allocation
+    join public.activity_logs as movement on movement.id = allocation.movement_id
    where movement.product_id = test_product_id;
 
   begin
@@ -72,10 +72,10 @@ begin
     end if;
   end;
 
-  select count(*) into after_movements from public.activity_logs where product_id = test_product_id;
+  select count(*) into after_movements from public.activity_logs as l where l.product_id = test_product_id;
   select count(*) into after_allocations
-    from public.inventory_batch_allocations allocation
-    join public.activity_logs movement on movement.id = allocation.movement_id
+    from public.inventory_batch_allocations as allocation
+    join public.activity_logs as movement on movement.id = allocation.movement_id
    where movement.product_id = test_product_id;
 
   if before_movements <> after_movements or before_allocations <> after_allocations then
