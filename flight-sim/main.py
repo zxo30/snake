@@ -110,6 +110,8 @@ def write_csv(path: str, times: Sequence[float], states: Sequence[Dict[str, np.n
     """Write aligned simulation histories to a new UTF-8 CSV file."""
     if not (len(times) == len(states) == len(controls_history)):
         raise ValueError("times, states, and controls_history must have equal lengths")
+    if not times:
+        raise ValueError("histories must not be empty")
     destination = os.path.abspath(path)
     if os.path.exists(destination):
         raise FileExistsError(f"CSV destination already exists: {path}")
